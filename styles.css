@@ -345,3 +345,5 @@ video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(
   .grid { grid-template-columns: 1fr; }
   .span2 { grid-column: auto; }
 }
+
+.style-card .ic img { height: 1.6em; width: 1.6em; object-fit: contain; display: block; }

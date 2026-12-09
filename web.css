@@ -1,0 +1,179 @@
+/* =====================================================================
+   NVZ Video editor — version web
+   Même design que le PC (styles.css), plus l'ergonomie mobile :
+   une colonne, grandes zones tactiles, bouton « Créer » toujours à portée
+   de pouce, fenêtres en bas d'écran, zones sûres (encoche).
+   ===================================================================== */
+
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; }
+.topbar {
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-left: max(32px, env(safe-area-inset-left));
+  padding-right: max(32px, env(safe-area-inset-right));
+}
+.compat {
+  margin: 0 0 14px; padding: 14px 18px; border-radius: var(--radius-s);
+  border: 1px solid var(--warn); color: var(--text); background: var(--panel); font-size: 14px;
+}
+.compat b { color: var(--warn); }
+[data-theme='clap'] .compat { border: 3px solid #111; background: #ffd400; }
+[data-theme='clap'] .compat b { color: #111; }
+.t-files.drop { outline: 2px dashed var(--accent); outline-offset: 6px; }
+[data-theme='clap'] .t-files.drop { outline-color: #111; }
+.keep-awake { margin-top: 12px; }
+button, .file, .style-card { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Pas d'effets de survol « collants » sur écran tactile */
+@media (hover: none) {
+  .file:hover, [data-theme='bento'] .file:hover, [data-theme='clap'] .file:hover { transform: none; }
+  .btn:hover:not(:disabled) { border-color: var(--line-2); }
+  [data-theme='clap'] .btn:hover:not(:disabled) { background: #fff; color: var(--text); border-color: #111; }
+  [data-theme='clap'] .btn.primary:hover:not(:disabled) { background: #111; color: #ffd400; }
+  [data-theme='clap'] .style-card:hover:not(.selected) { background: transparent; color: var(--text); }
+  [data-theme='bento'] .style-card:hover:not(.selected) { border-color: var(--line-2); }
+  .file:active { transform: scale(0.97); }
+  .btn:active:not(:disabled), .style-card:active { transform: scale(0.97); }
+}
+
+/* ===================== Téléphone ===================== */
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .topbar {
+    padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  }
+  .icon-btn { width: 44px; height: 44px; }
+  main {
+    padding: 12px max(12px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
+  }
+  .card { padding: 16px; }
+  [data-theme='bento'] { --radius: 20px; }
+  h2 { font-size: 16px; }
+
+  /* Champs : 16 px minimum (sinon l'iPhone zoome) et 44 px de haut */
+  input[type='text'], input[type='password'], select { font-size: 16px; height: 46px; }
+  .btn { min-height: 46px; font-size: 15px; }
+  .btn.small { min-height: 42px; padding: 8px 14px; font-size: 14px; }
+  label { font-size: 13px; }
+  .grid { grid-template-columns: 1fr; gap: 14px; }
+  .span2 { grid-column: auto; }
+  .row { gap: 8px; }
+  .link { padding: 8px 0; }
+
+  /* Bento : une seule colonne, dans l'ordre fichiers -> style -> options */
+  [data-theme='bento'] #view-new { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  [data-theme='bento'] .hero,
+  [data-theme='bento'] .t-style,
+  [data-theme='bento'] .t-options,
+  [data-theme='bento'] .t-files,
+  [data-theme='bento'] #btn-create { grid-column: 1; grid-row: auto; }
+  .preview { gap: 12px; }
+  .pv-c-title .pv-v { font-size: 40px; letter-spacing: -1.5px; }
+  .pv-board { height: 40px; }
+
+  /* Styles : une rangée qui défile au doigt */
+  [data-theme='bento'] .styles {
+    flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin: 0 -16px; padding: 2px 16px 4px;
+  }
+  [data-theme='bento'] .styles::-webkit-scrollbar { display: none; }
+  [data-theme='bento'] .style-card { flex: none; scroll-snap-align: start; height: 46px; }
+
+  /* Fichiers : grille de 3, pas de défilement imbriqué */
+  #btn-media { flex: 1 1 100%; }
+  .files-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .files-bar .row { display: grid; grid-template-columns: 1fr 1fr; }
+  .files-bar select { height: 42px; grid-column: 1 / -1; }
+  .files-bar .btn { white-space: nowrap; }
+  .files { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: none; overflow: visible; padding: 0; }
+  .file { border-radius: 12px; }
+  .file .cap { padding: 4px 6px 6px; }
+  .file .nm { font-size: 11.5px; }
+  .file .sb { display: none; }
+  .file .badge { font-size: 10px; padding: 0 5px; }
+  .file .tick { width: 28px; height: 28px; font-size: 14px; top: 5px; right: 5px; }
+  .file .snd { width: 30px; height: 30px; top: 38px; right: 5px; font-size: 13px; }
+
+  /* Bouton « Créer » collé en bas de l'écran, toujours à portée de pouce */
+  #btn-create {
+    position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 4;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  [data-theme='bento'] #btn-create {
+    min-height: 64px; flex-direction: row; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 22px; border-radius: 18px;
+  }
+  [data-theme='bento'] .create .arr { order: 2; width: 30px; height: 30px; }
+
+  /* Résultat */
+  #view-result .card > .row.spread { flex-direction: column; align-items: stretch; }
+  #view-result .card > .row.spread > .row { display: grid; grid-template-columns: 1fr 1fr; }
+  #btn-show { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  [data-theme='clap'] #btn-show { background: #111; color: #ffd400; border-color: #111; }
+  .music-row b { max-width: 100%; flex: 1 1 100%; order: 3; }
+  video { border-radius: 12px; }
+  .seg { flex-wrap: wrap; gap: 8px 10px; padding: 8px; }
+  .seg .thumb { width: 84px; height: 47px; }
+  .seg .info { flex: 1 1 0; }
+  .seg .actions { width: 100%; justify-content: flex-end; gap: 6px; }
+  .seg .actions button { width: 44px; height: 44px; font-size: 16px; }
+  .seg .snd-gap { width: 44px; }
+  .seg input { height: 42px; }
+  .row.spread > h2 { margin: 0; }
+
+  /* Fenêtres : feuille en bas de l'écran */
+  .overlay { place-items: end center; }
+  .settings-card, .progress-card {
+    width: 100%; max-width: none; max-height: 88dvh;
+    border-radius: 22px 22px 0 0; border-bottom: none;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  }
+  .settings-card .row.end { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); background: var(--panel); padding: 10px 0 0; }
+  .settings-card .row.end .btn { flex: 1; }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); width: max-content; }
+
+  /* Clap ! : mêmes codes, tailles adaptées */
+  [data-theme='clap'] .topbar { padding-top: max(30px, calc(env(safe-area-inset-top) + 22px)); background-size: 100% 18px, auto; }
+  [data-theme='clap'] .brand { font-size: 22px; }
+  [data-theme='clap'] #view-new { gap: 30px; }
+  [data-theme='clap'] .hero { gap: 18px; padding-top: 8px; }
+  [data-theme='clap'] .hero-title { flex-basis: 100%; font-size: 58px; }
+  [data-theme='clap'] .preview { flex-basis: 100%; }
+  [data-theme='clap'] .pv-v,
+  [data-theme='clap'] .pv-c-title .pv-v,
+  [data-theme='clap'] .pv-v b { font-size: 22px; }
+  [data-theme='clap'] .pv-cell { padding: 8px 10px; }
+  [data-theme='clap'] h2 { font-size: 34px; gap: 10px; }
+  [data-theme='clap'] .num { width: 34px; height: 34px; font-size: 22px; }
+  [data-theme='clap'] .t-options .grid { padding: 16px; box-shadow: 4px 4px 0 #111; }
+  [data-theme='clap'] .style-card { min-height: 62px; padding: 6px 12px; gap: 2px 12px; }
+  [data-theme='clap'] .style-card .ic { font-size: 22px; }
+  [data-theme='clap'] .style-card .nm { font-size: 30px; }
+  [data-theme='clap'] .style-card .ds { flex-basis: 100%; font-size: 12px; }
+  [data-theme='clap'] .files { gap: 12px; padding: 0 6px 6px 0; }
+  [data-theme='clap'] .file { box-shadow: 4px 4px 0 #111; border-width: 2px; }
+  [data-theme='clap'] .file .pic { border-bottom-width: 2px; }
+  [data-theme='clap'] .file .tick { bottom: 30px; right: -4px; top: auto; width: auto; height: auto; padding: 0 6px; border-width: 2px; }
+  [data-theme='clap'] .file .tick::after { font-size: 16px; }
+  [data-theme='clap'] .file .snd { top: 5px; right: 5px; }
+  [data-theme='clap'] #btn-create::before { height: 22px; }
+  [data-theme='clap'] #btn-create::after { font-size: 52px; padding: 10px 20px 14px; }
+  [data-theme='clap'] #btn-create { box-shadow: 0 10px 28px rgba(17, 17, 17, 0.45); }
+  [data-theme='clap'] #view-result .card { padding: 14px; box-shadow: 4px 4px 0 #111; }
+  [data-theme='clap'] #view-result h2 { font-size: 30px; }
+  [data-theme='clap'] .overlay .card { padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); box-shadow: none; border-bottom: none; }
+  [data-theme='clap'] .overlay h2 { font-size: 32px; }
+  [data-theme='clap'] .settings-card .row.end { background: #fff; }
+}
+
+@media (max-width: 360px) {
+  .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-c-title .pv-v { font-size: 34px; }
+  [data-theme='clap'] .hero-title { font-size: 48px; }
+}
+
+/* Écran large en mode paysage sur téléphone : vidéo plus compacte */
+@media (max-height: 500px) and (orientation: landscape) {
+  video { max-height: 70dvh; }
+  .overlay { place-items: center; }
+}

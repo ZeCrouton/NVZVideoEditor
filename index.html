@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob: data: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="description" content="Montage vidéo automatique, gratuit, directement dans le navigateur. Tes fichiers restent sur ton appareil." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NVZ Video" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <title>NVZ Video editor</title>
+    <link rel="stylesheet" href="styles.css?v=202612091856" />
+    <link rel="stylesheet" href="web.css?v=202612091856" />
+  </head>
+  <body data-theme="bento">
+    <header class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true">▶</span> NVZ <b>Video editor</b></div>
+      <button id="btn-settings" class="icon-btn" title="Réglages" aria-label="Réglages">⚙</button>
+    </header>
+
+    <main id="app">
+      <section id="view-new" class="view">
+        <div class="hero">
+          <h1 class="hero-title">Silence,<br />on monte.</h1>
+          <section id="preview" class="card preview" aria-label="Aperçu du montage">
+            <div class="pv-clap" aria-hidden="true"></div>
+            <div class="pv-head"><span>Aperçu du montage</span><span id="pv-style"></span></div>
+            <div class="pv-cells">
+              <div class="pv-cell pv-c-title"><span class="pv-k">Prod.</span><span class="pv-v" id="pv-title">Ton film</span></div>
+              <div class="pv-cell pv-c-genre"><span class="pv-k">Genre</span><span class="pv-v" id="pv-genre"></span></div>
+              <div class="pv-cell"><span class="pv-k">Prises</span><span class="pv-v"><b id="pv-count">0</b> <span class="pv-u">fichiers</span></span></div>
+              <div class="pv-cell"><span class="pv-k">Durée</span><span class="pv-v" id="pv-dur">Auto</span></div>
+            </div>
+            <div class="pv-board" id="pv-board" aria-hidden="true"></div>
+            <div class="pv-foot"><span>00:00</span><span>Le rythme suit le style choisi</span><span id="pv-end">Auto</span></div>
+          </section>
+        </div>
+
+        <div class="card t-files">
+          <h2><span class="num">1</span> Tes fichiers</h2>
+          <div class="row">
+            <button id="btn-media" class="btn">Parcourir…</button>
+            <button id="btn-folder" class="link">ou choisir un dossier entier</button>
+            <span id="folder-label" class="muted">Aucun dossier choisi</span>
+          </div>
+          <p class="hint">Sélectionne un fichier pour prendre tout son dossier (sous-dossiers inclus), ou plusieurs fichiers (Ctrl+A, Ctrl+clic) pour ne garder qu'eux. Ensuite, clique sur une vignette pour l'exclure ou la reprendre.</p>
+          <div id="files-panel" class="hidden">
+            <div class="row spread files-bar">
+              <span id="files-summary"></span>
+              <div class="row">
+                <select id="files-filter" aria-label="Filtrer">
+                  <option value="all">Tous</option>
+                  <option value="video">Vidéos</option>
+                  <option value="photo">Photos</option>
+                </select>
+                <button id="btn-all" class="btn small">Tout cocher</button>
+                <button id="btn-none" class="btn small">Tout décocher</button>
+              </div>
+            </div>
+            <div id="files" class="files"></div>
+            <details id="ignored-box" class="ignored hidden">
+              <summary id="ignored-sum"></summary>
+              <ul id="ignored"></ul>
+            </details>
+          </div>
+        </div>
+
+        <div class="card t-style">
+          <h2><span class="num">2</span> Style</h2>
+          <div id="styles" class="styles"></div>
+          <p id="style-desc" class="style-desc"></p>
+        </div>
+
+        <div class="card t-options">
+          <h2><span class="num">3</span> Options</h2>
+          <div class="grid">
+            <label>Musique
+              <div class="row">
+                <button id="btn-music" class="btn small">Choisir…</button>
+                <span id="music-label" class="muted">Aucune (son des vidéos)</span>
+                <button id="btn-music-clear" class="link hidden">Retirer</button>
+              </div>
+            </label>
+            <label>Durée
+              <select id="duration">
+                <option value="">Auto (selon le style)</option>
+                <option value="60">1 min</option>
+                <option value="120">2 min</option>
+                <option value="180">3 min</option>
+                <option value="300">5 min</option>
+                <option value="480">8 min</option>
+                <option value="600">10 min</option>
+              </select>
+            </label>
+            <label class="span2">Titre du film
+              <input id="title" type="text" maxlength="60" placeholder="Facultatif : Gemini peut en proposer un" />
+            </label>
+          </div>
+        </div>
+
+        <button id="btn-create" class="btn primary big create" aria-label="Créer le montage" disabled>
+          <svg class="arr" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          <span class="lbl">Créer le montage</span>
+        </button>
+      </section>
+
+      <section id="view-result" class="view hidden">
+        <div class="card">
+          <video id="player" controls preload="metadata"></video>
+          <div class="row spread">
+            <div id="result-info" class="muted"></div>
+            <div class="row">
+              <button id="btn-show" class="btn small">Afficher dans le dossier</button>
+              <button id="btn-new" class="btn small">Nouveau montage</button>
+            </div>
+          </div>
+          <div class="row music-row">
+            <span class="muted">Musique :</span>
+            <b id="res-music-label"></b>
+            <button id="btn-res-music" class="btn small">Changer…</button>
+            <button id="btn-res-music-clear" class="link hidden">Retirer</button>
+          </div>
+          <ul id="warnings" class="warnings"></ul>
+        </div>
+        <div class="card">
+          <div class="row spread">
+            <h2>Retouches</h2>
+            <button id="btn-apply" class="btn primary small" disabled>Appliquer les retouches</button>
+          </div>
+          <p class="hint">Supprime, déplace ou renomme les plans, coupe ou rends leur son (🔊 = la musique se fait discrète pendant le plan), change la musique au-dessus, puis applique.</p>
+          <ol id="segments" class="segments"></ol>
+        </div>
+      </section>
+    </main>
+
+    <div id="progress" class="overlay hidden">
+      <div class="card progress-card">
+        <div id="progress-msg">Préparation…</div>
+        <div class="bar"><div id="progress-bar"></div></div>
+        <div class="row spread">
+          <span id="progress-pct" class="muted">0 %</span>
+          <button id="btn-cancel" class="btn small">Annuler</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings" class="overlay hidden">
+      <div class="card settings-card">
+        <h2>Réglages</h2>
+        <label>Apparence
+          <select id="set-theme">
+            <option value="bento">Bento (par défaut)</option>
+            <option value="clap">Clap !</option>
+          </select>
+        </label>
+        <label class="check">
+          <input id="set-gemini" type="checkbox" /> Utiliser Gemini pour le scénario (IA en ligne)
+        </label>
+        <p class="hint">Désactivé : tout reste sur ton PC, rien n'est envoyé. Activé : Gemini reçoit les noms des fichiers, les dates et, si coché plus bas, de petites vignettes.</p>
+        <div id="gemini-opts" class="stack">
+        <label>Clé API Gemini (gratuite)
+          <div class="row">
+            <input id="set-key" type="password" placeholder="Colle ta clé ici" autocomplete="off" />
+            <button id="btn-key-show" class="btn small" type="button" aria-label="Afficher la clé">👁</button>
+          </div>
+        </label>
+        <button id="btn-key-link" class="link" type="button">Obtenir une clé gratuite (Google AI Studio)</button>
+        <p class="hint">Sans clé, le montage est fait par règles, sans IA.</p>
+        <label>Modèle Gemini
+          <input id="set-model" type="text" />
+        </label>
+        <label class="check">
+          <input id="set-thumbs" type="checkbox" /> Envoyer de petites vignettes à Gemini (meilleur choix des plans)
+        </label>
+        <p class="hint">Offre gratuite : Google peut utiliser les données envoyées pour améliorer ses produits. Décoche pour n'envoyer que du texte.</p>
+        </div>
+        <div class="grid">
+          <label>Résolution
+            <select id="set-res">
+              <option value="720p">720p</option>
+              <option value="1080p">1080p (Full HD)</option>
+              <option value="4k">4K</option>
+            </select>
+          </label>
+          <label>Qualité
+            <select id="set-quality">
+              <option value="fast">Rapide</option>
+              <option value="best">Maximale (plus lent)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row end">
+          <button id="btn-settings-cancel" class="btn small">Annuler</button>
+          <button id="btn-settings-save" class="btn primary small">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="app.js?v=202612091856"></script>
+  </body>
+</html>

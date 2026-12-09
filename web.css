@@ -177,3 +177,9 @@ button, .file, .style-card { -webkit-tap-highlight-color: transparent; touch-act
   video { max-height: 70dvh; }
   .overlay { place-items: center; }
 }
+
+/* Pas de « tirer pour actualiser » sur mobile : un geste de trop ne doit pas recharger la page. */
+html,
+body {
+  overscroll-behavior-y: none;
+}

@@ -196,3 +196,10 @@ body {
 .nvz-free-info .ds { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .nvz-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); }
 .nvz-play { min-width: 40px; }
+
+/* Logo NVZ = bouton « Actualiser » */
+.nvz-refresh { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.nvz-refresh:active .logo { transform: scale(0.88); }
+.nvz-refresh .logo { transition: transform 0.15s; }
+.nvz-refresh.spinning .logo { animation: nvz-spin 0.7s linear infinite; }
+@keyframes nvz-spin { to { transform: rotate(360deg); } }

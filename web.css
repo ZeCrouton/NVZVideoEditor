@@ -213,3 +213,13 @@ body {
   .fx-banner { flex-wrap: wrap; }
   .fx-banner-txt { flex-basis: calc(100% - 60px); }
 }
+
+/* NVZ : habillage du film (filtre, signature, générique) et effets par plan */
+.nvz-hab { margin: 4px 0 12px; border: 1px solid var(--line-2); border-radius: 14px; padding: 10px 12px; }
+.nvz-hab summary { cursor: pointer; font-weight: 700; color: var(--text); }
+.nvz-hab .nvz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; align-items: end; padding-top: 10px; }
+.nvz-hab .nvz-grid select, .nvz-hab .nvz-grid input[type='text'] { width: 100%; }
+.nvz-hab .nvz-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.nvz-hab .nvz-check { grid-column: 1 / -1; margin-top: 2px; }
+.seg .fx-edit { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.seg .fx-edit .fx-rand { grid-column: 1 / -1; }

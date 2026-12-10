@@ -1169,6 +1169,22 @@ function nvzAddTitle(at) {
 }
 /* =================== fin du NVZ FX PACK =================== */
 
+// ---------- M. Tout effacer : repartir d'un projet vide ----------
+async function nvzReset() {
+  if (xt) return Ze("Attends la fin du traitement, ou annule-le d'abord.");
+  if (!confirm("Tout effacer et repartir de zéro ?\n\nFichiers, plans, textes, effets et musique seront retirés. Pense à enregistrer ta vidéo avant. Les originaux sur ton appareil ne sont pas touchés.")) return;
+  T("btn-reset").disabled = !0;
+  Di = !1, clearTimeout(Ci), nvzStop(), T("player").pause();
+  await Ja.catch(() => {});
+  // les réglages (thème, qualité, clé Gemini) sont conservés
+  for (let p of new Set([...Xe.keys(), ...Object.keys(Oe)])) Dr(p);
+  try {
+    localStorage.removeItem(vi), localStorage.removeItem(Fr);
+  } catch {}
+  await (async () => (await navigator.storage.getDirectory()).removeEntry(yn, { recursive: !0 }))().catch(() => {});
+  await window.caches?.delete("nvz-share").catch(() => {});
+  location.replace(location.pathname);
+}
 // ---------- L. Écouter la musique avant (et après) l'avoir choisie ----------
 var nvzPlayId = 0;
 function nvzStop() {
@@ -1243,5 +1259,6 @@ async function nvzReceiveShare() {
 /Android/i.test(navigator.userAgent) && (document.getElementById("share-hint").hidden = !1);
 yo().then(() => {
   nvzMusicButtons();
+  T("btn-reset").onclick = nvzReset;
   T("btn-add").onclick = async () => { let l = await tr(it ? "image/*,video/*" : _s, !0); l && nvzAddFiles(l); };
 }).then(nvzReceiveShare).catch(e=>Ze(ha(e),!0))})();

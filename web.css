@@ -228,6 +228,8 @@ body {
 
 #btn-add { width: 100%; margin: 4px 0 10px; }
 
+#btn-reset { margin-left: auto; margin-right: 8px; white-space: nowrap; }
+
 /* Titres et textes à l'écran */
 .seg .nvz-adds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .seg .nvz-add { font-size: 13px; padding: 4px 0; }

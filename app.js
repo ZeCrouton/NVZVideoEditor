@@ -81,10 +81,40 @@ uniform float uVibrance, uClarity, uPulse;
 uniform vec3 uSplitS, uSplitH;
 // NVZ : effets plein écran (écran ×4, miroir).
 uniform float uSplit4, uSplitPh, uSplitSel, uMirror;
+// uFx : 1 noir et blanc → couleur, 2 projecteur, 3 VHS, 4 couleurs décalées, 5 triptyque, 6 polaroïd
+uniform float uFx, uFxK, uFxT, uFxP, uFxS;
+float gNvzFrame = 0.0;
+float gNvzBg = 0.0;
 float gNvzGap = 0.0;
 float gNvzVis = 1.0;
 vec2 nvzUv(vec2 uv) {
-  gNvzGap = 0.0; gNvzVis = 1.0;
+  gNvzGap = 0.0; gNvzVis = 1.0; gNvzFrame = 0.0; gNvzBg = 0.0;
+  if (uFx == 3.0) {
+    float band = step(0.93, fract(sin(floor(uv.y * 24.0) * 12.9898 + floor(uFxT * 12.0) * 78.233) * 43758.5453));
+    uv.x += (sin(uv.y * 90.0 + uFxT * 14.0) * 0.0012 + band * 0.012) * uFxK;
+    return uv;
+  }
+  if (uFx == 5.0) {
+    float col = min(2.0, floor(uv.x * 3.0));
+    float dir = mod(col, 2.0) < 0.5 ? 1.0 : -1.0;
+    float y = uv.y + dir * uFxP;
+    float edge = min(fract(uv.x * 3.0), 1.0 - fract(uv.x * 3.0)) / 3.0;
+    if ((uv.x > 0.17 && uv.x < 0.83 && edge < 0.005 * uFxK)) gNvzGap = 1.0;
+    if (y < 0.0 || y > 1.0) gNvzVis = 0.0;
+    return vec2(uv.x, clamp(y, 0.0, 1.0));
+  }
+  if (uFx == 6.0) {
+    float a = uFxS * 0.05 * uFxK;
+    float z = 1.0 - 0.24 * uFxK;
+    vec2 p = (uv - vec2(0.5, 0.5 - 0.032 * uFxK)) * uRes;
+    p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p / z;
+    vec2 q = p / uRes + 0.5;
+    float mx = 0.035 * uRes.y / uRes.x;
+    if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) return q;
+    if (q.x > -mx && q.x < 1.0 + mx && q.y > -0.035 && q.y < 1.12) gNvzFrame = 1.0;
+    else gNvzBg = 1.0;
+    return uv;
+  }
   if (uMirror > 0.5) uv.x = 0.75 - abs(uv.x - 0.5);
   if (uSplit4 > 0.001) {
     float f = 1.0 - uSplit4;
@@ -141,6 +171,11 @@ void main() {
   vec2 P = gl_FragCoord.xy;
   vec2 uv = nvzUv(P / uRes);
   vec3 c = base(uv);
+  if (uFx == 3.0 || uFx == 4.0) {
+    float d = uFx == 3.0 ? 0.004 * uFxK : 0.016 * uFxP;
+    c.r = base(uv + vec2(d, 0.0)).r;
+    c.b = base(uv - vec2(d, 0.0)).b;
+  }
   // Clarté : contraste local (relief, détails) à partir de l'image floutée.
   if (uClarity > 0.0) {
     vec3 bl = texture(uGlow, uv).rgb;
@@ -175,6 +210,26 @@ void main() {
     c += 0.5 * (c - b);
   }
   if (uSplit4 > 0.001) c = mix(c, vec3(0.97), gNvzGap) * mix(0.06, 1.0, gNvzVis);
+  if (uFx > 0.5) {
+    vec2 q = P / uRes;
+    float gy = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+    if (uFx == 1.0) {
+      float x = q.x * 0.85 + q.y * 0.15;
+      c = mix(c, vec3(gy), smoothstep(uFxP - 0.06, uFxP + 0.06, x));
+    } else if (uFx == 2.0) {
+      float r = length((q - 0.5) * vec2(uRes.x / uRes.y, 1.0));
+      float out_ = smoothstep(uFxP, uFxP + 0.22, r);
+      c = mix(c, mix(c, vec3(gy), 0.7) * 0.42, out_ * uFxK);
+    } else if (uFx == 3.0) {
+      c *= 1.0 - 0.14 * uFxK * step(0.5, fract(q.y * 220.0));
+      c = mix(c, vec3(gy) * vec3(1.04, 1.0, 0.94) + 0.03, 0.25 * uFxK);
+    } else if (uFx == 5.0) {
+      c = mix(c, vec3(0.97), gNvzGap) * mix(0.06, 1.0, gNvzVis);
+    } else if (uFx == 6.0) {
+      if (gNvzFrame > 0.5) c = vec3(0.96, 0.95, 0.92);
+      if (gNvzBg > 0.5) c = grade(texture(uGlow, q).rgb) * 0.55;
+    }
+  }
   c = clamp(c, 0.0, 1.0);
   if (uGrain > 0.0) c += (hash(P * 1.37 + uSeed) - 0.5) * 2.0 * uGrain;
   if (uVignette > 0.0) {
@@ -513,8 +568,8 @@ var nvzTrNames = { cut: "Coupe franche", fade: "Fondu", dissolve: "Fondu enchaî
 }
 
 // ---------- B. Effets graphiques ----------
-var nvzEffects = { split4: "Écran ×4", mirror: "Miroir" };
-var nvzEffectSets = { sport: ["split4", "split4", "mirror"], "road-trip-moto": ["split4", "mirror"], vacances: ["split4", "mirror"], famille: ["split4"], mariage: ["mirror"] };
+var nvzEffects = { split4: "Écran ×4", mirror: "Miroir", triptych: "Triptyque", polaroid: "Polaroïd", colorin: "Noir et blanc → couleur", spot: "Projecteur", rgb: "Couleurs décalées", vhs: "Rétro VHS" };
+var nvzEffectSets = { sport: ["split4", "split4", "mirror", "rgb", "triptych"], "road-trip-moto": ["split4", "mirror", "vhs", "rgb", "colorin"], vacances: ["split4", "mirror", "polaroid", "colorin", "triptych"], famille: ["split4", "polaroid", "colorin", "spot"], mariage: ["mirror", "polaroid", "colorin", "spot"] };
 Object.assign(Yi, { starburst: "Explosion d'étoiles", starburst2: "Étoiles en couronne", starworks: "Feux d'artifice étoilés", meteor: "Étoiles filantes" });
 Object.assign(Se, { starburst: 1.3, starburst2: 1.25, starworks: 2.4, meteor: 1.7 });
 {
@@ -584,7 +639,7 @@ var nvzMotifs = {
 }
 // Uniformes des effets plein écran (toujours envoyés pour ne pas garder la valeur du plan précédent).
 function nvzFxU(L, O, J) {
-  let e = L.fx?.effect, u = { uSplit4: 0, uSplitPh: 1, uSplitSel: 0, uMirror: 0 };
+  let e = L.fx?.effect, u = { uSplit4: 0, uSplitPh: 1, uSplitSel: 0, uMirror: 0, uFx: 0, uFxK: 0, uFxT: O, uFxP: 0, uFxS: (L.fx?.seed ?? 0) % 2 ? 1 : -1 };
   if (!e || L.kind === "title") return u;
   let fin = Math.min(1, O / .25, Math.max(0, (J - O) / .25));
   if (e === "mirror") u.uMirror = fin > .5 ? 1 : 0;
@@ -592,9 +647,19 @@ function nvzFxU(L, O, J) {
     let hold = Math.min(1.1, J * .62), out = Math.min(.4, J * .25);
     u.uSplitPh = Me(O / Math.max(.2, hold * .55)), u.uSplit4 = O < hold ? 1 : 1 - at((O - hold) / out), u.uSplitSel = (L.fx.seed ?? 0) % 4;
   }
+  else if (nvzFxIds[e]) {
+    u.uFx = nvzFxIds[e], u.uFxK = fin;
+    // uFxP : avancement propre à chaque effet
+    if (e === "colorin") u.uFxP = -.1 + 1.2 * at(Me((O - J * .12) / (J * .55)));
+    else if (e === "spot") u.uFxP = 1.1 - .72 * at(Me(O / Math.min(1.2, J * .6)));
+    else if (e === "rgb") u.uFxP = Math.max(Math.exp(-O * 5), Math.exp(-(O % 1.1) * 7)) * fin;
+    else if (e === "triptych") u.uFxP = 1 - at(Me(O / Math.min(.7, J * .45))), u.uFxK = 1 - at(Me((O - J * .55) / (J * .2)));
+    else if (e === "polaroid") u.uFxK = at(Me(O / Math.min(.5, J * .35))) * at(Me((J - O) / Math.min(.35, J * .25)));
+  }
   return u;
 }
-var nvzNeedBlur = () => !1;
+var nvzFxIds = { colorin: 1, spot: 2, vhs: 3, rgb: 4, triptych: 5, polaroid: 6 };
+var nvzNeedBlur = L => L.fx?.effect === "polaroid";
 
 // ---------- D. Signatures et filigranes animés ----------
 var nvzSigAnims = { none: "Aucune", fade: "Apparition progressive", glow: "Effet lumineux", type: "Typographique", sprite: "Animation spritesheet", cinema: "Cinématique" };
@@ -1145,7 +1210,7 @@ function nvzAddTitle(at) {
   Object.assign(Na, { dynamique: ["speed", "slash", "bars", "chevrons", "zoomlines", "burst", "framepulse", "shutter"], love: ["hearts", "petals", "bokeh", "sparkle", "rays", "flare"], fete: ["confetti", "burst", "sparkle", "starburst", "starworks", "framepulse", "stamp"], "entre-amis": ["stamp", "halftone", "confetti", "sparkle", "bars", "sweep", "shutter"] });
   Object.assign(zs, { dynamique: .9, love: .3, fete: .95, "entre-amis": .65 });
   Object.assign(nvzGradeSets, { dynamique: ["punchy", "punchy", "modern", "ins", "teal-orange"], love: ["silky", "silky", "soft", "hyacinth", "milktea", "sunset"], fete: ["bubble", "bubble", "punchy", "ins", "warm"], "entre-amis": ["warm", "warm", "afternoon", "ins", "film", "sunwarm"] });
-  Object.assign(nvzEffectSets, { dynamique: ["split4", "mirror"], love: ["mirror"], fete: ["split4", "split4", "mirror"], "entre-amis": ["split4"] });
+  Object.assign(nvzEffectSets, { dynamique: ["split4", "mirror", "rgb", "triptych"], love: ["mirror", "polaroid", "spot", "colorin"], fete: ["split4", "rgb", "triptych", "polaroid"], "entre-amis": ["split4", "polaroid", "vhs", "triptych"] });
   Object.assign(nvzOutroSets, { dynamique: ["thanks", "text", "classic"], love: ["imgtext-top", "imgtext", "theend", "classic"], fete: ["thanks", "imgtext-left", "classic"], "entre-amis": ["imgtext-left", "imgtext-right", "thanks", "classic"] });
   Object.assign(nvzSigStyle, { dynamique: [["sprite", "badge"], ["glow", "badge"]], love: [["fade", "ring"], ["type", "mono"]], fete: [["glow", "badge"], ["sprite", "ring"]], "entre-amis": [["sprite", "badge"], ["type", "mono"]] });
   // musiques proposées en tête pour ces styles

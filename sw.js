@@ -1,5 +1,5 @@
 // Mode hors ligne : l'application (pas tes vidéos) est gardée en cache après la première visite.
-const CACHE = 'nvz-video-editor-202612101730';
+const CACHE = 'nvz-video-editor-202612101732';
 const SHELL = ['./', 'index.html', 'app.js', 'help.js', 'fonts/cardo-regular.ttf', 'fonts/comic-regular.ttf', 'fonts/anonymous-regular.ttf', 'fonts/anton.ttf', 'fonts/montserrat.ttf', 'fonts/cardo.ttf', 'fonts/bitter.ttf', 'fonts/comic.ttf', 'fonts/anonymous.ttf', 'fonts/chorus.otf', 'styles.css', 'web.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

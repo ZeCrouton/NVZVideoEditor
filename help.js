@@ -30,7 +30,7 @@
     'Entrée': ['L’animation avec laquelle le plan arrive.', 'Le début de ce plan seulement.'],
     'Filigrane': ['Une décoration animée posée par-dessus l’image (confettis, étincelles…).', 'Ce plan seulement.'],
     'Lumière': ['Un voile de lumière colorée, comme un reflet de soleil.', 'Les couleurs de ce plan seulement.'],
-    'Effet': ['Un effet visuel : écran divisé en 4 ou miroir.', 'L’image de ce plan seulement.'],
+    'Effet': ['Un effet visuel (polaroïd, triptyque, VHS…) : écran divisé en 4 ou miroir.', 'L’image de ce plan seulement.'],
     'Transition suivante': ['La façon de passer à l’image d’après. « Coupe franche » = sans effet.', 'Le passage entre ce plan et le suivant.'],
     'Filtre couleur': ['Change l’ambiance des couleurs (chaud, doux, noir et blanc…).', 'Les couleurs du film.'],
     'Générique de fin': ['Choisit la présentation du dernier écran.', 'Le carton de fin du film.'],

@@ -79,8 +79,8 @@ uniform vec4 uWmRect;
 uniform float uFade;
 uniform float uVibrance, uClarity, uPulse;
 uniform vec3 uSplitS, uSplitH;
-// NVZ : effets plein écran (plastique, écran ×4, miroir).
-uniform float uPlastic, uSplit4, uSplitPh, uSplitSel, uMirror;
+// NVZ : effets plein écran (écran ×4, miroir).
+uniform float uSplit4, uSplitPh, uSplitSel, uMirror;
 float gNvzGap = 0.0;
 float gNvzVis = 1.0;
 vec2 nvzUv(vec2 uv) {
@@ -173,22 +173,6 @@ void main() {
     vec2 d = 1.5 / uRes;
     vec3 b = (grade(texture(uT, uv + d).rgb) + grade(texture(uT, uv - d).rgb) + grade(texture(uT, uv + vec2(d.x, -d.y)).rgb) + grade(texture(uT, uv + vec2(-d.x, d.y)).rgb)) * 0.25;
     c += 0.5 * (c - b);
-  }
-  if (uPlastic > 0.0) {
-    vec2 px = 4.0 / uRes;
-    vec3 w3 = vec3(0.2126, 0.7152, 0.0722);
-    vec3 gl0 = texture(uGlow, uv).rgb;
-    vec3 sm = grade(gl0);
-    float l0 = dot(gl0, w3);
-    float lx = dot(texture(uGlow, uv + vec2(px.x, 0.0)).rgb, w3);
-    float ly = dot(texture(uGlow, uv + vec2(0.0, px.y)).rgb, w3);
-    vec3 nn = normalize(vec3((l0 - lx) * 16.0, (l0 - ly) * 16.0, 1.0));
-    float sp = pow(max(dot(nn, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), 16.0) + 0.5 * pow(max(dot(nn, normalize(vec3(0.6, -0.3, 0.75))), 0.0), 40.0);
-    vec3 pl = floor(mix(sm, c, 0.3) * 5.0 + 0.5) / 5.0;
-    float ly0 = dot(pl, w3);
-    pl = mix(vec3(ly0), pl, 1.25);
-    pl = mix(pl, sm, 0.3) * 1.05 + sp * 1.1 + 0.18 * (1.0 - nn.z);
-    c = mix(c, pl, uPlastic);
   }
   if (uSplit4 > 0.001) c = mix(c, vec3(0.97), gNvzGap) * mix(0.06, 1.0, gNvzVis);
   c = clamp(c, 0.0, 1.0);
@@ -529,8 +513,8 @@ var nvzTrNames = { cut: "Coupe franche", fade: "Fondu", dissolve: "Fondu enchaî
 }
 
 // ---------- B. Effets graphiques ----------
-var nvzEffects = { plastic: "Plastique", split4: "Écran ×4", mirror: "Miroir" };
-var nvzEffectSets = { sport: ["split4", "split4", "mirror"], "road-trip-moto": ["split4", "mirror"], vacances: ["split4", "plastic", "mirror"], famille: ["plastic", "split4"], mariage: ["mirror"] };
+var nvzEffects = { split4: "Écran ×4", mirror: "Miroir" };
+var nvzEffectSets = { sport: ["split4", "split4", "mirror"], "road-trip-moto": ["split4", "mirror"], vacances: ["split4", "mirror"], famille: ["split4"], mariage: ["mirror"] };
 Object.assign(Yi, { starburst: "Explosion d'étoiles", starburst2: "Étoiles en couronne", starworks: "Feux d'artifice étoilés", meteor: "Étoiles filantes" });
 Object.assign(Se, { starburst: 1.3, starburst2: 1.25, starworks: 2.4, meteor: 1.7 });
 {
@@ -600,18 +584,17 @@ var nvzMotifs = {
 }
 // Uniformes des effets plein écran (toujours envoyés pour ne pas garder la valeur du plan précédent).
 function nvzFxU(L, O, J) {
-  let e = L.fx?.effect, u = { uPlastic: 0, uSplit4: 0, uSplitPh: 1, uSplitSel: 0, uMirror: 0 };
+  let e = L.fx?.effect, u = { uSplit4: 0, uSplitPh: 1, uSplitSel: 0, uMirror: 0 };
   if (!e || L.kind === "title") return u;
   let fin = Math.min(1, O / .25, Math.max(0, (J - O) / .25));
-  if (e === "plastic") u.uPlastic = .85 * fin;
-  else if (e === "mirror") u.uMirror = fin > .5 ? 1 : 0;
+  if (e === "mirror") u.uMirror = fin > .5 ? 1 : 0;
   else if (e === "split4") {
     let hold = Math.min(1.1, J * .62), out = Math.min(.4, J * .25);
     u.uSplitPh = Me(O / Math.max(.2, hold * .55)), u.uSplit4 = O < hold ? 1 : 1 - at((O - hold) / out), u.uSplitSel = (L.fx.seed ?? 0) % 4;
   }
   return u;
 }
-var nvzNeedBlur = L => L.fx?.effect === "plastic";
+var nvzNeedBlur = () => !1;
 
 // ---------- D. Signatures et filigranes animés ----------
 var nvzSigAnims = { none: "Aucune", fade: "Apparition progressive", glow: "Effet lumineux", type: "Typographique", sprite: "Animation spritesheet", cinema: "Cinématique" };
@@ -817,7 +800,7 @@ function nvzEnrich(plan, style, seed, cands, opts) {
     let nt = segs.filter(s => s.kind !== "title"), rate = { sport: .12, "road-trip-moto": .1, vacances: .08, famille: .06, mariage: .05 }[sid] ?? .07, max = Math.max(1, Math.round(nt.length * rate * (bpm > 128 ? 1.25 : bpm && bpm < 95 ? .7 : 1))), es = nvzEffectSets[sid] ?? ["split4"], last = -9, n = 0;
     segs.forEach((s, i) => {
       if (s.kind === "title" || n >= max || i - last < 4 || i === segs.length - 2) return;
-      let e = pick(es), r = s.shotId ? rank(s.shotId) : .3, ok = e === "split4" ? r > .5 && s.duration >= (sid === "sport" ? .8 : 1.1) : e === "plastic" ? (s.kind === "photo" || r < .5) && s.duration >= 1.4 : s.duration >= 1.4;
+      let e = pick(es), r = s.shotId ? rank(s.shotId) : .3, ok = e === "split4" ? r > .5 && s.duration >= (sid === "sport" ? .8 : 1.1) : s.duration >= 1.4;
       ok && rnd() < .45 && (s.fx = { ...s.fx ?? {}, effect: e, seed: Math.floor(rnd() * 1e3), motif: "none" }, last = i, n++);
     });
     // 3) Bouquet final étoilé sur le dernier plan des styles festifs
@@ -1162,7 +1145,7 @@ function nvzAddTitle(at) {
   Object.assign(Na, { dynamique: ["speed", "slash", "bars", "chevrons", "zoomlines", "burst", "framepulse", "shutter"], love: ["hearts", "petals", "bokeh", "sparkle", "rays", "flare"], fete: ["confetti", "burst", "sparkle", "starburst", "starworks", "framepulse", "stamp"], "entre-amis": ["stamp", "halftone", "confetti", "sparkle", "bars", "sweep", "shutter"] });
   Object.assign(zs, { dynamique: .9, love: .3, fete: .95, "entre-amis": .65 });
   Object.assign(nvzGradeSets, { dynamique: ["punchy", "punchy", "modern", "ins", "teal-orange"], love: ["silky", "silky", "soft", "hyacinth", "milktea", "sunset"], fete: ["bubble", "bubble", "punchy", "ins", "warm"], "entre-amis": ["warm", "warm", "afternoon", "ins", "film", "sunwarm"] });
-  Object.assign(nvzEffectSets, { dynamique: ["split4", "mirror"], love: ["mirror"], fete: ["split4", "split4", "mirror"], "entre-amis": ["split4", "plastic"] });
+  Object.assign(nvzEffectSets, { dynamique: ["split4", "mirror"], love: ["mirror"], fete: ["split4", "split4", "mirror"], "entre-amis": ["split4"] });
   Object.assign(nvzOutroSets, { dynamique: ["thanks", "text", "classic"], love: ["imgtext-top", "imgtext", "theend", "classic"], fete: ["thanks", "imgtext-left", "classic"], "entre-amis": ["imgtext-left", "imgtext-right", "thanks", "classic"] });
   Object.assign(nvzSigStyle, { dynamique: [["sprite", "badge"], ["glow", "badge"]], love: [["fade", "ring"], ["type", "mono"]], fete: [["glow", "badge"], ["sprite", "ring"]], "entre-amis": [["sprite", "badge"], ["type", "mono"]] });
   // musiques proposées en tête pour ces styles

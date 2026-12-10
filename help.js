@@ -3,6 +3,9 @@
   'use strict';
   // nom du réglage : [ce que ça fait, sur quoi ça agit]
   const H = {
+    'Effet d’entrée': ['La façon dont les mots arrivent. « Automatique » (titres) garde l’animation prévue par l’appli.', 'Ce titre ou ce texte seulement.'],
+    'Effet de sortie': ['La façon dont les mots disparaissent.', 'Ce titre ou ce texte seulement.'],
+    'Inclinaison': ['Penche les mots vers la gauche ou la droite. 0° = bien droit.', 'Ce titre ou ce texte seulement.'],
     'Écriture': ['La forme des lettres. Un aperçu s’affiche juste en dessous.', 'Ce titre ou ce texte seulement.'],
     'Texte à l’écran': ['Un texte écrit par-dessus l’image, jusqu’à 3 lignes.', 'Ce plan seulement.'],
     'Emplacement': ['La hauteur à laquelle le texte apparaît.', 'Le texte de ce plan.'],

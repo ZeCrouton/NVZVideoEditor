@@ -195,7 +195,9 @@ body {
 .nvz-free-info .nm { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .nvz-free-info .ds { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .nvz-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); }
-.nvz-play { min-width: 40px; }
+.nvz-play { min-width: 92px; white-space: nowrap; }
+.nvz-mine:empty { display: none; }
+.nvz-free { flex-wrap: wrap; }
 
 /* Logo NVZ = bouton « Actualiser » */
 .nvz-refresh { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }

@@ -15,7 +15,7 @@
     'Temps d’affichage': ['Combien de temps le texte reste visible. Il peut continuer sur les plans suivants, jusqu’au prochain titre ou au prochain texte au même emplacement.', 'Ce texte, de ce plan aux suivants.'],
     'Style': ['Choisit l’ambiance du montage : rythme des coupes, effets, couleurs et transitions.', 'Tout le film. À choisir avant de créer le montage.'],
     'Musique': ['Ajoute un morceau de fond. Sans musique, on entend le son des vidéos.', 'La bande son de tout le film.'],
-    'Durée': ['Longueur visée pour le film. « Auto » laisse le style décider.', 'Le nombre de plans gardés. À choisir avant de créer le montage.'],
+    'Durée': ['Longueur visée pour le film. « Auto » laisse le style décider, sans jamais dépasser la durée de la musique.', 'Le nombre de plans gardés. À choisir avant de créer le montage.'],
     'Titre du film': ['Le texte affiché sur l’écran titre. Facultatif.', 'L’écran titre du film.'],
     'Apparence': ['Change le look de l’application.', 'Seulement l’écran de l’appli, pas ta vidéo.'],
     'Utiliser Gemini pour le scénario (IA en ligne)': ['Une IA choisit et ordonne les plans. Désactivé, le montage suit des règles et rien n’est envoyé.', 'Le choix et l’ordre des plans des prochains montages.'],

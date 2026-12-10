@@ -230,6 +230,9 @@ body {
 
 #btn-reset { margin-left: auto; margin-right: 8px; white-space: nowrap; }
 
+.nvz-restyle { display: block; margin: 10px 0; }
+.nvz-restyle select { width: 100%; margin-top: 6px; }
+
 /* Titres et textes à l'écran */
 .seg .nvz-adds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .seg .nvz-add { font-size: 13px; padding: 4px 0; }

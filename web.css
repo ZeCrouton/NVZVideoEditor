@@ -233,6 +233,14 @@ body {
 .nvz-restyle { display: block; margin: 10px 0; }
 .nvz-restyle select { width: 100%; margin-top: 6px; }
 
+#btn-fold { margin-left: auto; white-space: nowrap; }
+/* pas de fichiers : rien à réduire */
+.t-files:has(#files-panel.hidden) #btn-fold { display: none; }
+/* volet réduit : seuls le titre et le nombre de fichiers retenus restent */
+.t-files.folded:not(:has(#files-panel.hidden)) > :not(h2):not(#files-panel),
+.t-files.folded #files-panel > :not(.files-bar),
+.t-files.folded .files-bar > .row { display: none; }
+
 /* Titres et textes à l'écran */
 .seg .nvz-adds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .seg .nvz-add { font-size: 13px; padding: 4px 0; }

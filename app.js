@@ -1169,6 +1169,22 @@ function nvzAddTitle(at) {
 }
 /* =================== fin du NVZ FX PACK =================== */
 
+// ---------- P. Réduire le volet des fichiers ----------
+function nvzFold(folded) {
+  let b = T("btn-fold");
+  b.closest(".t-files").classList.toggle("folded", folded);
+  b.textContent = folded ? "▼ Afficher" : "▲ Réduire", b.setAttribute("aria-expanded", String(!folded));
+  try {
+    localStorage.setItem("nvz-video-editor.fold", folded ? "1" : "");
+  } catch {}
+}
+function nvzFoldInit() {
+  let folded = !1;
+  try {
+    folded = !!localStorage.getItem("nvz-video-editor.fold");
+  } catch {}
+  nvzFold(folded), T("btn-fold").onclick = () => nvzFold(!T("btn-fold").closest(".t-files").classList.contains("folded"));
+}
 // ---------- O. Options Gemini proposées seulement avec une clé ----------
 function nvzGeminiBox() {
   T("gemini-box").classList.toggle("hidden", !T("set-key").value.trim());
@@ -1286,6 +1302,7 @@ yo().then(() => {
   nvzMusicButtons();
   T("btn-reset").onclick = nvzReset;
   T("res-style").onchange = nvzRestyle;
+  nvzFoldInit();
   T("set-key").oninput = nvzGeminiBox, nvzGeminiUI();
   T("btn-add").onclick = async () => { let l = await tr(it ? "image/*,video/*" : _s, !0); l && nvzAddFiles(l); };
 }).then(nvzReceiveShare).catch(e=>Ze(ha(e),!0))})();

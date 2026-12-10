@@ -14,8 +14,8 @@
     <link rel="icon" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>NVZ Video editor</title>
-    <link rel="stylesheet" href="styles.css?v=202612101527" />
-    <link rel="stylesheet" href="web.css?v=202612101527" />
+    <link rel="stylesheet" href="styles.css?v=202612101537" />
+    <link rel="stylesheet" href="web.css?v=202612101537" />
   </head>
   <body data-theme="bento">
     <header class="topbar">
@@ -101,9 +101,9 @@
               </select>
             </label>
             <label class="span2">Titre du film
-              <textarea id="title" rows="2" maxlength="80" placeholder="Facultatif : Gemini peut en proposer un (Entrée = nouvelle ligne)"></textarea>
+              <textarea id="title" rows="2" maxlength="80" placeholder="Facultatif (Entrée = nouvelle ligne)"></textarea>
             </label>
-            <label class="span2">Décris l'événement (pour Gemini)
+            <label id="desc-box" class="span2 hidden">Décris l'événement (pour Gemini)
               <textarea id="event-desc" rows="3" maxlength="400" placeholder="Facultatif, ex. : les 10 ans de Lou, gâteau puis foot au parc"></textarea>
               <span class="hint">Gemini s'en sert pour le titre et les textes entre les plans. Ce que tu écris ici lui est envoyé. Sans effet si Gemini est désactivé (⚙).</span>
             </label>
@@ -174,11 +174,6 @@
             <option value="clap">Clap !</option>
           </select>
         </label>
-        <label class="check">
-          <input id="set-gemini" type="checkbox" /> Utiliser Gemini pour le scénario (IA en ligne)
-        </label>
-        <p class="hint">Désactivé : tout reste sur ton PC, rien n'est envoyé. Activé : Gemini reçoit les noms des fichiers, les dates, ta description de l'événement et, si coché plus bas, de petites vignettes.</p>
-        <div id="gemini-opts" class="stack">
         <label>Clé API Gemini (gratuite)
           <div class="row">
             <input id="set-key" type="password" placeholder="Colle ta clé ici" autocomplete="off" />
@@ -186,7 +181,13 @@
           </div>
         </label>
         <button id="btn-key-link" class="link" type="button">Obtenir une clé gratuite (Google AI Studio)</button>
-        <p class="hint">Sans clé, le montage est fait par règles, sans IA.</p>
+        <p class="hint">Sans clé, le montage est fait par règles, sans IA, et rien n'est envoyé. Les options de l'IA apparaissent une fois la clé saisie.</p>
+        <div id="gemini-box" class="stack hidden">
+        <label class="check">
+          <input id="set-gemini" type="checkbox" /> Utiliser Gemini pour le scénario (IA en ligne)
+        </label>
+        <p class="hint">Désactivé : tout reste sur ton appareil. Activé : Gemini reçoit les noms des fichiers, les dates, ta description de l'événement et, si coché plus bas, de petites vignettes.</p>
+        <div id="gemini-opts" class="stack">
         <label>Modèle Gemini
           <input id="set-model" type="text" />
         </label>
@@ -194,6 +195,7 @@
           <input id="set-thumbs" type="checkbox" /> Envoyer de petites vignettes à Gemini (meilleur choix des plans)
         </label>
         <p class="hint">Offre gratuite : Google peut utiliser les données envoyées pour améliorer ses produits. Décoche pour n'envoyer que du texte.</p>
+        </div>
         </div>
         <div class="grid">
           <label>Résolution
@@ -218,7 +220,7 @@
     </div>
 
     <div id="toast" class="toast hidden"></div>
-    <script src="app.js?v=202612101527"></script>
-    <script src="help.js?v=202612101527"></script>
+    <script src="app.js?v=202612101537"></script>
+    <script src="help.js?v=202612101537"></script>
   </body>
 </html>

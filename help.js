@@ -19,6 +19,7 @@
     'Titre du film': ['Le texte affiché sur l’écran titre. Facultatif.', 'L’écran titre du film.'],
     'Apparence': ['Change le look de l’application.', 'Seulement l’écran de l’appli, pas ta vidéo.'],
     'Utiliser Gemini pour le scénario (IA en ligne)': ['Une IA choisit et ordonne les plans. Désactivé, le montage suit des règles et rien n’est envoyé.', 'Le choix et l’ordre des plans des prochains montages.'],
+    'Décris l\'événement (pour Gemini)': ['Quelques mots sur ce que montrent tes images. Gemini ne les devine pas sans vignettes.', 'Le titre et les textes entre les plans, quand Gemini est activé.'],
     'Clé API Gemini (gratuite)': ['Ton code personnel gratuit pour utiliser Gemini.', 'La connexion à l’IA. Sans clé, le montage se fait sans IA.'],
     'Modèle Gemini': ['La version de l’IA utilisée. En cas de doute, ne change rien.', 'Le scénario proposé par l’IA.'],
     'Envoyer de petites vignettes à Gemini (meilleur choix des plans)': ['L’IA voit des miniatures de tes images pour mieux choisir. Décoché, elle ne reçoit que du texte.', 'La pertinence du choix des plans et ce qui sort de ton appareil.'],

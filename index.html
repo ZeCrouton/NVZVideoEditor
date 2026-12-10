@@ -14,8 +14,8 @@
     <link rel="icon" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>NVZ Video editor</title>
-    <link rel="stylesheet" href="styles.css?v=202612101508" />
-    <link rel="stylesheet" href="web.css?v=202612101508" />
+    <link rel="stylesheet" href="styles.css?v=202612101524" />
+    <link rel="stylesheet" href="web.css?v=202612101524" />
   </head>
   <body data-theme="bento">
     <header class="topbar">
@@ -103,6 +103,10 @@
             <label class="span2">Titre du film
               <textarea id="title" rows="2" maxlength="80" placeholder="Facultatif : Gemini peut en proposer un (Entrée = nouvelle ligne)"></textarea>
             </label>
+            <label class="span2">Décris l'événement (pour Gemini)
+              <textarea id="event-desc" rows="3" maxlength="400" placeholder="Facultatif, ex. : les 10 ans de Lou, gâteau puis foot au parc"></textarea>
+              <span class="hint">Gemini s'en sert pour le titre et les textes entre les plans. Ce que tu écris ici lui est envoyé. Sans effet si Gemini est désactivé (⚙).</span>
+            </label>
           </div>
         </div>
 
@@ -170,7 +174,7 @@
         <label class="check">
           <input id="set-gemini" type="checkbox" /> Utiliser Gemini pour le scénario (IA en ligne)
         </label>
-        <p class="hint">Désactivé : tout reste sur ton PC, rien n'est envoyé. Activé : Gemini reçoit les noms des fichiers, les dates et, si coché plus bas, de petites vignettes.</p>
+        <p class="hint">Désactivé : tout reste sur ton PC, rien n'est envoyé. Activé : Gemini reçoit les noms des fichiers, les dates, ta description de l'événement et, si coché plus bas, de petites vignettes.</p>
         <div id="gemini-opts" class="stack">
         <label>Clé API Gemini (gratuite)
           <div class="row">
@@ -211,7 +215,7 @@
     </div>
 
     <div id="toast" class="toast hidden"></div>
-    <script src="app.js?v=202612101508"></script>
-    <script src="help.js?v=202612101508"></script>
+    <script src="app.js?v=202612101524"></script>
+    <script src="help.js?v=202612101524"></script>
   </body>
 </html>

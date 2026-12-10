@@ -1169,6 +1169,21 @@ function nvzAddTitle(at) {
 }
 /* =================== fin du NVZ FX PACK =================== */
 
+// ---------- K. Compléter la sélection sans la remplacer ----------
+async function nvzAddFiles(list) {
+  if (!C.folder || !C.files.length) return io(list), T("btn-media").click();
+  let kept = Dt.entries, known = new Set(kept.map(f => f.name + "|" + f.size)), fresh = list.filter(f => !known.has(f.name + "|" + f.size));
+  if (!fresh.length) return Ze("Ces fichiers sont déjà dans ta sélection.");
+  // numéros de chemin repris après les fichiers déjà là (utile après une actualisation)
+  yt = Math.max(yt, ...kept.map(f => Number(/^nvz:\/(\d+)\//.exec(f.path)?.[1] ?? 0)));
+  Dt = { folder: "", entries: [] }, Mi(fresh);
+  let added = Dt.entries, rank = { video: 0, photo: 1, other: 2 };
+  Dt = { folder: "Ma sélection", entries: [...kept, ...added].sort((a, b) => rank[a.kind] - rank[b.kind] || a.dir.localeCompare(b.dir) || a.name.localeCompare(b.name, void 0, { numeric: !0 })) };
+  C.folder = Dt.folder, C.files = Dt.entries;
+  for (let f of added) f.kind !== "other" && C.selected.add(f.path), f.kind === "video" && C.muted.add(f.path);
+  let n = added.filter(f => f.kind !== "other").length;
+  ma(), Wt(), ft(!0), Ze(n ? `${n} fichier${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""}.` : "Aucune photo ni vidéo à ajouter.");
+}
 // ---------- J. Fichiers reçus par « Partager » depuis la galerie ----------
 async function nvzReceiveShare() {
   if (!/[?&]partage=/.test(location.search)) return;
@@ -1181,7 +1196,9 @@ async function nvzReceiveShare() {
   }
   if (!files.length) return Ze("Aucune photo ni vidéo reçue. Réessaie depuis la galerie.", !0);
   T("view-result").classList.add("hidden"), T("view-new").classList.remove("hidden"), T("player").pause();
-  io(files), T("btn-media").click();
+  await nvzAddFiles(files);
 }
 /Android/i.test(navigator.userAgent) && (document.getElementById("share-hint").hidden = !1);
-yo().then(nvzReceiveShare).catch(e=>Ze(ha(e),!0))})();
+yo().then(() => {
+  T("btn-add").onclick = async () => { let l = await tr(it ? "image/*,video/*" : _s, !0); l && nvzAddFiles(l); };
+}).then(nvzReceiveShare).catch(e=>Ze(ha(e),!0))})();

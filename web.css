@@ -203,3 +203,13 @@ body {
 .nvz-refresh .logo { transition: transform 0.15s; }
 .nvz-refresh.spinning .logo { animation: nvz-spin 0.7s linear infinite; }
 @keyframes nvz-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 640px) {
+  textarea { font-size: 16px; }
+  .seg .fx-edit { grid-template-columns: 1fr 1fr; }
+  .seg .fx-edit .fx-rand { grid-column: 1 / -1; }
+  .seg .fx-edit select { height: 42px; }
+  .seg .dur-row input[type='range'] { height: 32px; }
+  .fx-banner { flex-wrap: wrap; }
+  .fx-banner-txt { flex-basis: calc(100% - 60px); }
+}

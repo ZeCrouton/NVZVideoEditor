@@ -347,3 +347,24 @@ video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(
 }
 
 .style-card .ic img { height: 1.6em; width: 1.6em; object-fit: contain; display: block; }
+
+/* Titres sur plusieurs lignes, durée des titres, effets par plan */
+textarea {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--radius-s);
+  padding: 9px 12px; font: inherit; outline: none; min-width: 0; resize: none; line-height: 1.3; width: 100%;
+}
+textarea:focus { border-color: var(--accent); }
+[data-theme='clap'] textarea { background: #fff; border: 2px solid #111; }
+.seg { flex-wrap: wrap; }
+.seg .info textarea { display: block; }
+.seg .dur-row { flex-direction: row; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.seg .dur-row input[type='range'] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.seg .dur-val { min-width: 38px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.seg .fx-btn.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent, #111); }
+.seg .fx-edit { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; padding: 8px 2px 2px; border-top: 1px dashed var(--line-2); margin-top: 2px; }
+.seg .fx-edit select { width: 100%; }
+.seg .fx-note { font-size: 12px; align-self: center; }
+.fx-banner { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--radius-s); background: var(--panel-2); }
+.fx-banner.hidden { display: none; }
+.fx-banner-ico { font-size: 22px; }
+.fx-banner-txt { flex: 1; font-size: 13px; line-height: 1.35; }

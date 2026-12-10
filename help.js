@@ -3,6 +3,10 @@
   'use strict';
   // nom du réglage : [ce que ça fait, sur quoi ça agit]
   const H = {
+    'Écriture': ['La forme des lettres. Un aperçu s’affiche juste en dessous.', 'Ce titre ou ce texte seulement.'],
+    'Texte à l’écran': ['Un texte écrit par-dessus l’image, jusqu’à 3 lignes.', 'Ce plan seulement.'],
+    'Emplacement': ['La hauteur à laquelle le texte apparaît.', 'Le texte de ce plan.'],
+    'Temps d’affichage': ['Combien de temps le texte reste visible. Le maximum dépend de la durée du plan.', 'Le texte de ce plan.'],
     'Style': ['Choisit l’ambiance du montage : rythme des coupes, effets, couleurs et transitions.', 'Tout le film. À choisir avant de créer le montage.'],
     'Musique': ['Ajoute un morceau de fond. Sans musique, on entend le son des vidéos.', 'La bande son de tout le film.'],
     'Durée': ['Longueur visée pour le film. « Auto » laisse le style décider.', 'Le nombre de plans gardés. À choisir avant de créer le montage.'],

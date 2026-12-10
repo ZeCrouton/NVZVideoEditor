@@ -223,3 +223,13 @@ body {
 .nvz-hab .nvz-check { grid-column: 1 / -1; margin-top: 2px; }
 .seg .fx-edit { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .seg .fx-edit .fx-rand { grid-column: 1 / -1; }
+
+/* Titres et textes à l'écran */
+.seg .nvz-adds { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.seg .nvz-add { font-size: 13px; padding: 4px 0; }
+.seg .nvz-text { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px dashed var(--line-2); }
+.seg .nvz-text textarea, .seg .nvz-text select, .seg .info select { width: 100%; }
+.seg .info label:not(.dur-row) { margin-top: 8px; }
+.nvz-dur { display: flex; align-items: center; gap: 8px; }
+.nvz-dur input { flex: 1; min-width: 0; }
+.nvz-font-pv { font-size: 20px; line-height: 1.3; color: var(--text); overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }

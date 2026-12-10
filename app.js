@@ -1094,6 +1094,7 @@ function nvzTextEditor(seg, i, segs) {
     nvzTiltPick(o.tilt || 0, pick, v => { o.tilt = v, pt(); }),
     nvzSel("Emplacement", nvzTextPos, o.pos ?? "bottom", v => { o.pos = v, pt(), Mt(); }),
     $("label", {}, "Temps d’affichage", $("span", { class: "nvz-dur" }, range, val)),
+    $("button", { type: "button", class: "link", onclick: () => { nvzTextOpen.delete(seg), Mt(); } }, "▲ Replier le texte"),
     $("button", { type: "button", class: "link", onclick: () => { delete seg.overlay, nvzTextOpen.delete(seg), pt(), Mt(); } }, "Retirer le texte"));
 }
 function nvzAddTitle(at) {
@@ -1111,7 +1112,8 @@ function nvzAddTitle(at) {
       if (!s || !info) return;
       if (s.kind === "title") {
         let area = info.querySelector("textarea"), pick = nvzFontPick(s.font, () => s.text, k => { s.font = k, pt(); });
-        area?.addEventListener("input", pick.refresh), info.append(pick.el,
+        let more = $("details", { class: "nvz-more", open: nvzMoreOpen.has(s), ontoggle: () => more.open ? nvzMoreOpen.add(s) : nvzMoreOpen.delete(s) }, $("summary", {}, "🎨 Police, couleur, effets"));
+        area?.addEventListener("input", pick.refresh), info.append(more), more.append(pick.el,
           ...nvzLookPick(s, pick, !0),
           nvzSizePick(s.size || 1, pick, v => { s.size = v, pt(); }),
           nvzSel("Effet d’entrée", { "": "Automatique", ...nvzInNames }, s.fxIn ?? "", v => { s.fxIn = v, pt(); }),
@@ -1169,21 +1171,29 @@ function nvzAddTitle(at) {
 }
 /* =================== fin du NVZ FX PACK =================== */
 
-// ---------- P. Réduire le volet des fichiers ----------
-function nvzFold(folded) {
-  let b = T("btn-fold");
-  b.closest(".t-files").classList.toggle("folded", folded);
-  b.textContent = folded ? "▼ Afficher" : "▲ Réduire", b.setAttribute("aria-expanded", String(!folded));
-  try {
-    localStorage.setItem("nvz-video-editor.fold", folded ? "1" : "");
-  } catch {}
-}
+// ---------- P. Volets réductibles, réduits par défaut ----------
+var nvzMoreOpen = new WeakSet;
 function nvzFoldInit() {
-  let folded = !1;
+  let open = {};
   try {
-    folded = !!localStorage.getItem("nvz-video-editor.fold");
+    open = JSON.parse(localStorage.getItem("nvz-video-editor.open") || "{}") || {};
   } catch {}
-  nvzFold(folded), T("btn-fold").onclick = () => nvzFold(!T("btn-fold").closest(".t-files").classList.contains("folded"));
+  for (let [key, sel] of [["files", ".t-files"], ["style", ".t-style"], ["options", ".t-options"], ["edit", "#view-result .card:has(#segments)"]]) {
+    let card = document.querySelector(sel), title = card.querySelector("h2"), head = title.parentElement === card ? title : title.parentElement;
+    let b = $("button", { type: "button", class: "btn small nvz-fold" });
+    let set = folded => {
+      card.classList.toggle("folded", folded);
+      b.textContent = folded ? "▼ Afficher" : "▲ Réduire", b.setAttribute("aria-expanded", String(!folded));
+    };
+    b.onclick = () => {
+      let folded = !card.classList.contains("folded");
+      set(folded), open[key] = !folded;
+      try {
+        localStorage.setItem("nvz-video-editor.open", JSON.stringify(open));
+      } catch {}
+    };
+    head.classList.add("fold-head"), title.append(b), set(!open[key]);
+  }
 }
 // ---------- O. Options Gemini proposées seulement avec une clé ----------
 function nvzGeminiBox() {

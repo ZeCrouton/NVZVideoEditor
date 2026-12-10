@@ -233,9 +233,14 @@ body {
 .nvz-restyle { display: block; margin: 10px 0; }
 .nvz-restyle select { width: 100%; margin-top: 6px; }
 
-#btn-fold { margin-left: auto; white-space: nowrap; }
+.nvz-fold { margin-left: auto; white-space: nowrap; }
+.fold-head h2, h2.fold-head { display: flex; align-items: center; gap: 8px; }
+.card.folded > .fold-head { margin-bottom: 0; }
+.card.folded:not(.t-files) > :not(.fold-head) { display: none; }
+.nvz-more summary { cursor: pointer; padding: 10px 0 4px; font-weight: 600; font-size: 13.5px; }
+.nvz-more > :not(summary) { margin-top: 10px; }
 /* pas de fichiers : rien à réduire */
-.t-files:has(#files-panel.hidden) #btn-fold { display: none; }
+.t-files:has(#files-panel.hidden) .nvz-fold { display: none; }
 /* volet réduit : seuls le titre et le nombre de fichiers retenus restent */
 .t-files.folded:not(:has(#files-panel.hidden)) > :not(h2):not(#files-panel),
 .t-files.folded #files-panel > :not(.files-bar),

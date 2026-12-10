@@ -927,10 +927,17 @@ var nvzNoBg = !1, nvzLayer = null;
   let Q0 = Qe;
   Qe = function (...a) { if (!nvzNoBg) return Q0(...a); };
 }
-// Écran titre (ou carton de fin) : écriture, effets et inclinaison choisis.
+// Taille choisie pour le titre en cours de dessin (1 = taille d'origine).
+var nvzSizeK = 1;
+{
+  let G0 = Ge, F0 = nvzFit, wide = (e, max) => nvzSizeK > 1 ? Math.max(max, Math.min(max * nvzSizeK, e.canvas.width * .94)) : max;
+  Ge = function (e, t, a, i, s, n) { return G0(e, t, a, Math.round(i * nvzSizeK), wide(e, s), n); };
+  nvzFit = function (r, T, wt, size, maxW, fam, sp) { return F0(r, T, wt, size * nvzSizeK, wide(r, maxW), fam, sp); };
+}
+// Écran titre (ou carton de fin) : écriture, taille, effets et inclinaison choisis.
 function nvzTitleDraw(seg, ctx, w, h, t, opts) {
   let base = ti;
-  ti = nvzFontStack(seg.font);
+  ti = nvzFontStack(seg.font), nvzSizeK = seg.size || 1;
   try {
     let o = { ...opts, font: seg.font }, draw = seg.outro ? nvzOutro : ni, tilt = (seg.tilt || 0) * Math.PI / 180, custom = seg.fxIn || seg.fxOut;
     if (!custom && !tilt) return draw(ctx, w, h, t, o);
@@ -939,10 +946,10 @@ function nvzTitleDraw(seg, ctx, w, h, t, opts) {
     if (seg.outro === "theend") { let bh = h * .11 * nvzClamp(t / .8); ctx.fillStyle = "#000", ctx.fillRect(0, 0, w, bh), ctx.fillRect(0, h - bh, w, bh); }
     ctx.save(), ctx.translate(w / 2, h / 2), ctx.rotate(tilt), ctx.translate(-w / 2, -h / 2), nvzApplyFx(ctx, w, h, ph.kind, ph.q, ph.out, h / 2);
     if (custom && !seg.outro) {
-      let lines = String(o.text ?? "").split("\n").slice(0, 3), size = h * (lines.length > 1 ? .11 : .14) * (seg.font === "chorus" ? 1.2 : 1);
+      let lines = String(o.text ?? "").split("\n").slice(0, 3), size = h * (lines.length > 1 ? .11 : .14) * (seg.font === "chorus" ? 1.2 : 1) * nvzSizeK, maxW = w * (nvzSizeK > 1 ? .94 : .84);
       ctx.font = `800 ${Math.round(size)}px ${ti}`;
       let mw = Math.max(...lines.map(l => ctx.measureText(l).width), 1);
-      mw > w * .84 && (size = size * w * .84 / mw, ctx.font = `800 ${Math.round(size)}px ${ti}`);
+      mw > maxW && (size = size * maxW / mw, ctx.font = `800 ${Math.round(size)}px ${ti}`);
       let lh = size * 1.15, y = (h - lh * lines.length) / 2;
       ctx.textBaseline = "middle", ctx.fillStyle = "#FFFFFF", ctx.shadowColor = "rgba(0,0,0,.45)", ctx.shadowBlur = size * .2;
       nvzDrawLines(ctx, w, lines, y, lh, ph);
@@ -957,22 +964,32 @@ function nvzTitleDraw(seg, ctx, w, h, t, opts) {
       ctx.drawImage(c, 0, 0);
     }
     ctx.restore();
-  } finally { ti = base; }
+  } finally { ti = base, nvzSizeK = 1; }
 }
-// Temps disponible pour un texte : la durée du plan moins les transitions d'entrée et de sortie.
+// Temps disponible pour un texte : il peut courir sur les plans suivants, jusqu'au prochain titre
+// ou au prochain texte placé au même emplacement.
 function nvzTextRoom(segs, i) {
-  let s = segs[i], inT = i > 0 ? segs[i - 1].next?.duration ?? 0 : 0, outT = i < segs.length - 1 ? s.next?.duration ?? 0 : 0;
-  return { inT, max: Math.max(.5, Math.floor((s.duration - inT - outT) * 10 + 1e-6) / 10) };
+  let s = segs[i], pos = s.overlay?.pos ?? "bottom", inT = i > 0 ? segs[i - 1].next?.duration ?? 0 : 0,
+    end = k => segs[k].duration - (k < segs.length - 1 ? segs[k].next?.duration ?? 0 : 0),
+    round = v => Math.max(.5, Math.floor(v * 10 + 1e-6) / 10), at = 0, starts = [0], last = end(i);
+  let own = round(last - inT);
+  for (let k = i + 1; k < segs.length; k++) {
+    let n = segs[k];
+    if (n.kind === "title" || n.overlay?.text?.trim() && (n.overlay.pos ?? "bottom") === pos) break;
+    at += segs[k - 1].duration - (segs[k - 1].next?.duration ?? 0), starts.push(at), last = at + end(k);
+  }
+  // « plans » : nombre de plans traversés pour une durée donnée
+  return { inT, own, max: round(last - inT), plans: d => starts.filter(x => x < inT + d - .05).length };
 }
 function nvzTextDraw(r, W, H, it, t) {
   let ph = nvzPhase(t, it.from, it.to, it.in || "fade", it.out || "fade");
-  let lines = it.text.split("\n").slice(0, 3), size = H * (it.font === "chorus" ? .086 : .07);
+  let lines = it.text.split("\n").slice(0, 3), size = H * (it.font === "chorus" ? .086 : .07) * (it.size || 1), maxW = W * ((it.size || 1) > 1 ? .94 : .88);
   r.save(), r.font = `700 ${Math.round(size)}px ${nvzFontStack(it.font)}`;
   let mw = Math.max(...lines.map(l => r.measureText(l).width), 1);
-  mw > W * .88 && (size = size * W * .88 / mw, r.font = `700 ${Math.round(size)}px ${nvzFontStack(it.font)}`);
+  mw > maxW && (size = size * maxW / mw, r.font = `700 ${Math.round(size)}px ${nvzFontStack(it.font)}`);
   let tilt = (it.tilt || 0) * Math.PI / 180, lh = size * 1.22, block = lh * lines.length,
     // un texte incliné prend plus de hauteur : on l'écarte du bord
-    edge = H * (it.bar + .07) + Math.abs(Math.sin(tilt)) * Math.min(mw, W * .88) / 2,
+    edge = H * (it.bar + .07) + Math.abs(Math.sin(tilt)) * Math.min(mw, maxW) / 2,
     y = it.pos === "top" ? edge : it.pos === "middle" ? (H - block) / 2 : H - edge - block, cy = y + block / 2;
   nvzApplyFx(r, W, H, ph.kind, ph.q, ph.out, cy);
   r.translate(W / 2, cy), r.rotate(tilt), r.translate(-W / 2, -cy);
@@ -990,17 +1007,17 @@ function nvzTextDraw(r, W, H, it, t) {
       let o = s.overlay;
       if (s.kind === "title" || !o?.text?.trim()) return;
       let room = nvzTextRoom(segs, i), from = m.starts[i] + room.inT;
-      m.nvzTx.push({ text: o.text.trim(), font: o.font, pos: o.pos, in: o.in, out: o.out, tilt: o.tilt, from, to: from + Math.min(o.dur ?? room.max, room.max), bar: h.effects?.letterbox ? .128 : 0 });
+      m.nvzTx.push({ text: o.text.trim(), font: o.font, pos: o.pos, in: o.in, out: o.out, tilt: o.tilt, from, to: from + Math.min(o.dur ?? room.own, room.max), size: o.size, bar: h.effects?.letterbox ? .128 : 0 });
     });
     return m;
   };
   let d1 = Bs.prototype.draw;
   Bs.prototype.draw = function (t) {
-    let it = this.nvzTx?.find(q => t >= q.from && t < q.to);
-    if (!it) return d1.call(this, t);
+    let on = this.nvzTx?.filter(q => t >= q.from && t < q.to);
+    if (!on?.length) return d1.call(this, t);
     this.nvzK = "";
     d1.call(this, t) || this.ctx.clearRect(0, 0, this.w, this.h);
-    nvzTextDraw(this.ctx, this.w, this.h, it, t);
+    on.forEach(it => nvzTextDraw(this.ctx, this.w, this.h, it, t));
     this.nvzK = "";
     return !0;
   };
@@ -1018,19 +1035,27 @@ function nvzTiltPick(val, pick, on) {
   tilt(val);
   return $("label", {}, "Inclinaison", $("span", { class: "nvz-dur" }, $("input", { type: "range", min: -30, max: 30, step: 1, value: val, oninput: e => { let v = Number(e.target.value); out.textContent = `${v}°`, tilt(v), on(v); } }), out));
 }
+// Taille du texte, avec effet immédiat sur l'aperçu.
+function nvzSizePick(val, pick, on) {
+  let out = $("span", { class: "dur-val" }, `${Math.round(val * 100)} %`), size = v => { pick.el.querySelector(".nvz-font-pv").style.fontSize = `${20 * v}px`; };
+  size(val);
+  return $("label", {}, "Taille du texte", $("span", { class: "nvz-dur" }, $("input", { type: "range", min: .5, max: 2, step: .05, value: val, oninput: e => { let v = Number(e.target.value); out.textContent = `${Math.round(v * 100)} %`, size(v), on(v); } }), out));
+}
 var nvzTextOpen = new WeakSet;
 function nvzTextEditor(seg, i, segs) {
-  let o = seg.overlay, room = nvzTextRoom(segs, i), dur = Math.min(o.dur ?? room.max, room.max), val = $("span", { class: "dur-val" }, `${dur.toFixed(1)} s`);
+  let o = seg.overlay, room = nvzTextRoom(segs, i), dur = Math.min(o.dur ?? room.own, room.max),
+    label = d => { let n = room.plans(d); return `${d.toFixed(1)} s${n > 1 ? ` · ${n} plans` : ""}`; }, val = $("span", { class: "dur-val" }, label(dur));
   let pick = nvzFontPick(o.font, () => o.text, k => { o.font = k, pt(); });
   let tx = $("textarea", { rows: 2, value: o.text ?? "", placeholder: "Ton texte (Entrée = nouvelle ligne)", oninput: e => { let l = e.target.value.split("\n"); l.length > 3 && (e.target.value = l.slice(0, 3).join("\n")), o.text = e.target.value, pick.refresh(), pt(); } });
-  let range = $("input", { type: "range", min: .5, max: room.max, step: .1, value: dur, oninput: e => { o.dur = Number(e.target.value), val.textContent = `${o.dur.toFixed(1)} s`, pt(); } });
+  let range = $("input", { type: "range", min: .5, max: room.max, step: .1, value: dur, oninput: e => { o.dur = Number(e.target.value), val.textContent = label(o.dur), pt(); } });
   return $("div", { class: "nvz-text" },
     $("label", {}, "Texte à l’écran", tx),
     pick.el,
+    nvzSizePick(o.size || 1, pick, v => { o.size = v, pt(); }),
     nvzSel("Effet d’entrée", nvzInNames, o.in || "fade", v => { o.in = v, pt(); }),
     nvzSel("Effet de sortie", nvzOutNames, o.out || "fade", v => { o.out = v, pt(); }),
     nvzTiltPick(o.tilt || 0, pick, v => { o.tilt = v, pt(); }),
-    nvzSel("Emplacement", nvzTextPos, o.pos ?? "bottom", v => { o.pos = v, pt(); }),
+    nvzSel("Emplacement", nvzTextPos, o.pos ?? "bottom", v => { o.pos = v, pt(), Mt(); }),
     $("label", {}, "Temps d’affichage", $("span", { class: "nvz-dur" }, range, val)),
     $("button", { type: "button", class: "link", onclick: () => { delete seg.overlay, nvzTextOpen.delete(seg), pt(), Mt(); } }, "Retirer le texte"));
 }
@@ -1050,6 +1075,7 @@ function nvzAddTitle(at) {
       if (s.kind === "title") {
         let area = info.querySelector("textarea"), pick = nvzFontPick(s.font, () => s.text, k => { s.font = k, pt(); });
         area?.addEventListener("input", pick.refresh), info.append(pick.el,
+          nvzSizePick(s.size || 1, pick, v => { s.size = v, pt(); }),
           nvzSel("Effet d’entrée", { "": "Automatique", ...nvzInNames }, s.fxIn ?? "", v => { s.fxIn = v, pt(); }),
           nvzSel("Effet de sortie", { "": "Automatique", ...nvzOutNames }, s.fxOut ?? "", v => { s.fxOut = v, pt(); }),
           nvzTiltPick(s.tilt || 0, pick, v => { s.tilt = v, pt(); }));

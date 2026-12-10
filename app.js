@@ -1406,6 +1406,1396 @@ async function nvzReceiveShare() {
   T("view-result").classList.add("hidden"), T("view-new").classList.remove("hidden"), T("player").pause();
   await nvzAddFiles(files);
 }
+  // ---------- R. Moteur rythmique : phases, signatures, variabilité, contrôle qualité ----------
+  // Styles Dynamique, Love, Fête et Entre amis : chaque montage suit une structure en phases
+  // propre au style, choisie par une « signature » tirée d'une graine (reproductible).
+  // Une configuration de référence par style sert de secours si une variante est moins bonne.
+  // Les autres styles gardent le moteur classique (inchangé).
+  var NVZ_RHYTHM = (() => {
+    let ph = (lab, role, d, e, o = {}) => ({ lab, role, d, e, tr: 0.2, ...o });
+    return {
+      dynamique: {
+        phases: {
+          hook: ph("Accroche", "open", [2, 3], 0.7, { tr: 0.15 }),
+          teaser: ph("Ouverture spectaculaire", "open", [0.6, 1.3], 0.95, { tr: 0.2, hard: 0.45 }),
+          move: ph("Mise en mouvement", "build", [1.5, 2], 0.55, { tr: 0.2, canOpen: !0, alt: !0 }),
+          develop: ph("Développement posé", "rest", [2, 3], 0.4, { tr: 0.25 }),
+          accel: ph("Accélération", "build", [0.7, 1.3], 0.8, { tr: 0.12, shape: "crescendo", hard: 0.5 }),
+          rebuild: ph("Deuxième montée", "build", [1, 1.6], 0.7, { tr: 0.15, shape: "crescendo" }),
+          rupture: ph("Rupture", "rest", [2.2, 3.5], 0.3, { tr: 0.3, slow: !0, opt: !0 }),
+          climax: ph("Climax", "peak", [0.4, 1], 1, { tr: 0.1, hard: 0.4 }),
+          outro: ph("Conclusion", "close", [1.6, 3], 0.85, { tr: 0.1, noFlash: !0 }),
+        },
+        ref: [["hook", 0.12], ["move", 0.18], ["accel", 0.2], ["rupture", 0.1], ["climax", 0.26], ["outro", 0.14]],
+        variants: {
+          A: { lab: "Montée progressive, explosion, final rapide", seq: [["hook", 0.14], ["move", 0.22], ["accel", 0.24], ["climax", 0.28], ["outro", 0.12]], end: "sec" },
+          B: { lab: "Accroche immédiate, ralentissement, deuxième montée", seq: [["teaser", 0.1], ["rupture", 0.12], ["move", 0.16], ["rebuild", 0.2], ["climax", 0.28], ["outro", 0.14]], narr: "fort-d-abord" },
+          C: { lab: "Alternance rapide / respiration puis accélération finale", seq: [["move", 0.14], ["accel", 0.14], ["rupture", 0.1], ["accel", 0.14], ["rupture", 0.08], ["climax", 0.26], ["outro", 0.14]] },
+          D: { lab: "Ouverture spectaculaire, développement posé, explosion finale", seq: [["teaser", 0.12], ["develop", 0.28], ["accel", 0.16], ["climax", 0.3], ["outro", 0.14]], narr: "meilleur-au-climax" },
+        },
+        needPeak: !0,
+        sync: { ref: "accents", w: { accents: 0.4, pulsation: 0.25, mixte: 0.2, decale: 0.15 } },
+        narr: { ref: "chrono", w: { chrono: 0.35, "meilleur-au-climax": 0.3, energie: 0.2, "fort-d-abord": 0.15 } },
+        ends: { ref: "fort", w: { fort: 0.5, sec: 0.3, ralenti: 0.2 } },
+        trans: {
+          inside: ["zoomin", "hblur", "smoothleft", "smoothright", "smoothup", "stretch", "slideup", "zoomout", "spinzoom"],
+          phase: ["fadewhite", "zoomin", "spinzoom", "hblur", "glare", "stretch"],
+          peak: ["cut", "fadewhite", "spinzoom", "zoomin"],
+          base: "cut",
+          dur: [0.18, 0.3],
+          title: ["fadewhite", "fadeblack"],
+        },
+        slow: { max: 1, prob: 0.6, roles: ["rest", "close"] },
+        energyMod: 0.25,
+        speechKeep: 0.63,
+        final: [2, 3.2],
+        hardMin: 0.4,
+        photoMin: 0.5,
+        identity: { meanMax: 2.3, cutMin: 0.55, contrast: !0 },
+        gemini:
+          "Énergie et impact façon bande-annonce : ouvre sur une image forte, garde les plans les plus spectaculaires et les plus animés pour le climax, termine sur un plan très fort.",
+      },
+      love: {
+        phases: {
+          intro: ph("Introduction émotionnelle", "open", [4, 6], 0.25, { tr: 0.7 }),
+          openEmo: ph("Ouverture émotionnelle", "open", [3, 5], 0.6, { tr: 0.7 }),
+          connect: ph("Connexion", "build", [3, 5], 0.4, { tr: 0.6 }),
+          souvenir: ph("Souvenir", "build", [2.5, 4.5], 0.45, { tr: 0.6 }),
+          intens: ph("Intensification émotionnelle", "peak", [2, 4], 0.65, { tr: 0.5, slow: !0 }),
+          breathe: ph("Respiration", "rest", [4, 6], 0.2, { tr: 0.75, opt: !0 }),
+          outro: ph("Conclusion", "close", [4, 6.5], 0.3, { tr: 0.8, shape: "decrescendo", slow: !0 }),
+        },
+        ref: [["intro", 0.16], ["connect", 0.26], ["intens", 0.24], ["breathe", 0.14], ["outro", 0.2]],
+        variants: {
+          A: { lab: "Progression émotionnelle lente et continue", seq: [["intro", 0.2], ["connect", 0.3], ["intens", 0.26], ["outro", 0.24]], narr: "chrono" },
+          B: { lab: "Alternance douceur / intensité", seq: [["intro", 0.14], ["connect", 0.16], ["intens", 0.14], ["breathe", 0.12], ["intens", 0.16], ["breathe", 0.1], ["outro", 0.18]] },
+          C: { lab: "Ouverture très émotionnelle, final contemplatif", seq: [["openEmo", 0.14], ["connect", 0.26], ["intens", 0.2], ["breathe", 0.14], ["outro", 0.26]], narr: "fort-d-abord" },
+          D: { lab: "Plusieurs souvenirs et moments forts", seq: [["intro", 0.12], ["souvenir", 0.18], ["intens", 0.12], ["souvenir", 0.18], ["intens", 0.14], ["outro", 0.26]], narr: "souvenirs" },
+        },
+        sync: { ref: "phrases", w: { phrases: 0.6, mixte: 0.2, souple: 0.2 } },
+        narr: { ref: "chrono", w: { chrono: 0.55, souvenirs: 0.2, "meilleur-au-climax": 0.15, "fort-d-abord": 0.1 } },
+        ends: { ref: "pose", w: { pose: 0.8, ralenti: 0.2 } },
+        trans: {
+          inside: ["dissolve", "dissolve", "fade", "circleopen", "radial", "fadewhite", "lightleak", "blurcross", "fuse"],
+          phase: ["fadewhite", "fade", "dissolve", "lightleak"],
+          peak: ["dissolve", "fadewhite", "lightleak"],
+          base: "cut",
+          dur: [0.8, 1.2],
+          title: ["fadewhite", "fade"],
+        },
+        slow: { max: 1, prob: 0.3, roles: ["peak", "close"] },
+        energyMod: 0.1,
+        speechKeep: 0.49,
+        speechMin: 2.5,
+        maxStretch: 1.2,
+        final: [4.5, 7],
+        hardMin: 1.2,
+        photoMin: 3,
+        identity: {
+          meanMin: 2.8,
+          softMin: 0.5,
+          banned: ["zoomin", "spinzoom", "pixelize", "glare", "stretch", "hblur", "rotate", "zoomout"],
+        },
+        gemini:
+          "Émotion et douceur : laisse vivre les regards, sourires et gestes tendres, ne fragmente pas les beaux moments, termine sur l'image la plus belle et la plus émouvante.",
+      },
+      fete: {
+        phases: {
+          install: ph("Installation", "open", [2, 3], 0.5, { tr: 0.2 }),
+          montee: ph("Montée", "build", [1.5, 2], 0.65, { tr: 0.2, shape: "crescendo" }),
+          explo: ph("Explosion", "peak", [0.5, 1.2], 1, { tr: 0.15, canOpen: !0, hard: 0.4 }),
+          respire: ph("Respiration", "rest", [2, 3], 0.35, { tr: 0.3, opt: !0, slow: !0 }),
+          collectif: ph("Moment collectif", "rest", [2.5, 3.5], 0.45, { tr: 0.3 }),
+          final: ph("Final", "close", [0.8, 1.6], 0.9, { tr: 0.15, shape: "crescendo" }),
+        },
+        ref: [["install", 0.12], ["montee", 0.16], ["explo", 0.22], ["respire", 0.1], ["explo", 0.26], ["final", 0.14]],
+        variants: {
+          A: { lab: "Montée progressive puis explosion", seq: [["install", 0.14], ["montee", 0.26], ["explo", 0.44], ["final", 0.16]] },
+          B: { lab: "Explosion d'entrée, respiration, nouvelle explosion", seq: [["explo", 0.14], ["respire", 0.12], ["montee", 0.16], ["explo", 0.38], ["final", 0.2]], narr: "fort-d-abord" },
+          C: { lab: "Alternance festif rapide / moments collectifs", seq: [["install", 0.1], ["explo", 0.16], ["collectif", 0.12], ["explo", 0.16], ["collectif", 0.12], ["explo", 0.2], ["final", 0.14]] },
+          D: { lab: "Plusieurs vagues d'énergie", seq: [["install", 0.1], ["montee", 0.12], ["explo", 0.18], ["respire", 0.08], ["montee", 0.1], ["explo", 0.26], ["final", 0.16]] },
+        },
+        needPeak: !0,
+        sync: { ref: "accents", w: { accents: 0.45, pulsation: 0.35, mixte: 0.2 } },
+        narr: { ref: "chrono", w: { chrono: 0.4, energie: 0.3, "meilleur-au-climax": 0.2, alternance: 0.1 } },
+        ends: { ref: "bouquet", w: { bouquet: 0.6, fort: 0.4 } },
+        trans: {
+          inside: ["zoomin", "fadewhite", "circleopen", "rotate", "glare", "pixelize", "smoothup", "spinzoom", "lightleak"],
+          phase: ["fadewhite", "glare", "zoomin", "rotate", "spinzoom", "lightleak"],
+          peak: ["cut", "fadewhite", "glare", "zoomin"],
+          base: "cut",
+          dur: [0.2, 0.32],
+          title: ["fadewhite", "fadeblack"],
+        },
+        slow: { max: 2, prob: 0.5, roles: ["rest", "close"] },
+        energyMod: 0.3,
+        speechKeep: 0.6,
+        final: [2.2, 3.5],
+        hardMin: 0.4,
+        photoMin: 0.5,
+        identity: { meanMax: 2.1, cvMin: 0.3, contrast: !0 },
+        gemini:
+          "Euphorie de soirée : danse, groupes, toasts, moments de folie. Garde les séquences les plus animées et collectives pour les explosions, termine sur un moment collectif fort.",
+      },
+      "entre-amis": {
+        phases: {
+          presentation: ph("Présentation", "open", [2, 3], 0.45, { tr: 0.25 }),
+          groupe: ph("Vie du groupe", "build", [1.5, 3], 0.5, { tr: 0.25, alt: !0 }),
+          humour: ph("Séquences humoristiques", "peak", [1, 2], 0.7, { tr: 0.15, pair: !0, speech: [3, 5], canOpen: !0 }),
+          respire: ph("Respiration", "rest", [3, 5], 0.3, { tr: 0.3, opt: !0, slow: !0 }),
+          souvenirs: ph("Souvenirs marquants", "peak", [1.2, 4.5], 0.6, { tr: 0.25, shape: "alterne", speech: [3, 4.5] }),
+          outro: ph("Conclusion", "close", [2.5, 4], 0.4, { tr: 0.3 }),
+        },
+        ref: [["presentation", 0.12], ["groupe", 0.24], ["humour", 0.24], ["respire", 0.12], ["souvenirs", 0.16], ["outro", 0.12]],
+        variants: {
+          A: { lab: "Narration chronologique et naturelle", seq: [["presentation", 0.14], ["groupe", 0.28], ["humour", 0.2], ["respire", 0.1], ["souvenirs", 0.16], ["outro", 0.12]], narr: "chrono" },
+          B: { lab: "Succession de moments amusants et de réactions", seq: [["presentation", 0.1], ["humour", 0.26], ["groupe", 0.14], ["humour", 0.26], ["respire", 0.1], ["outro", 0.14]], narr: "action-reaction" },
+          C: { lab: "Alternance moments collectifs / scènes individuelles", seq: [["presentation", 0.1], ["groupe", 0.2], ["respire", 0.1], ["groupe", 0.2], ["humour", 0.26], ["outro", 0.14]], narr: "alternance" },
+          D: { lab: "Montage souvenir vers les moments marquants", seq: [["presentation", 0.12], ["groupe", 0.22], ["respire", 0.1], ["souvenirs", 0.4], ["outro", 0.16]], narr: "meilleur-au-climax" },
+        },
+        sync: { ref: "souple", w: { souple: 0.6, mixte: 0.25, phrases: 0.15 } },
+        narr: { ref: "chrono", w: { chrono: 0.5, "action-reaction": 0.25, alternance: 0.15, "meilleur-au-climax": 0.1 } },
+        ends: { ref: "chaleureux", w: { chaleureux: 0.7, pose: 0.3 } },
+        trans: {
+          inside: ["smoothleft", "smoothright", "slideleft", "slideup", "circleopen", "diagbr", "rotate", "wipeleft", "dissolve"],
+          phase: ["fadeblack", "circleopen", "smoothleft", "dissolve", "slideleft"],
+          peak: ["cut", "smoothright", "circleopen"],
+          base: "cut",
+          dur: [0.3, 0.5],
+          title: ["fadeblack", "dissolve"],
+        },
+        slow: { max: 1, prob: 0.25, roles: ["rest"] },
+        energyMod: 0.05,
+        speechKeep: 0.43,
+        speechMin: 2.5,
+        final: [3, 4.5],
+        hardMin: 0.8,
+        photoMin: 1.6,
+        identity: { meanMin: 1.6, meanMax: 3.8, speechMin: 2.5 },
+        gemini:
+          "Spontanéité et complicité : enchaîne action puis réaction quand c'est possible, garde les fous rires et les phrases drôles en entier, termine sur un moment collectif chaleureux.",
+      },
+    };
+  })();
+  // stratégies de synchronisation musicale → règle de coupe par rôle de phase
+  var NVZ_SYNC = {
+    accents: { open: "phrase", build: "2temps", peak: "accents", rest: "mesure", close: "mesure" },
+    pulsation: { open: "4temps", build: "2temps", peak: "temps", rest: "4temps", close: "mesure" },
+    phrases: { open: "phrase", build: "mesure", peak: "2temps", rest: "phrase", close: "phrase" },
+    mixte: { open: "souple", build: "4temps", peak: "accents", rest: "souple", close: "mesure" },
+    decale: { open: "phrase", build: "decale", peak: "accents", rest: "souple", close: "mesure" },
+    souple: { open: "souple", build: "souple", peak: "2temps", rest: "souple", close: "souple" },
+  };
+  var NVZ_DIV = ["faible", "moyenne", "élevée"];
+  {
+    // ----- utilitaires déterministes -----
+    let rngOf = (seed, salt) => Ba(((seed >>> 0) ^ salt) >>> 0),
+      wpick = (r, w) => {
+        let e = Object.entries(w),
+          tot = e.reduce((t, [, v]) => t + v, 0),
+          x = r() * tot;
+        for (let [k, v] of e) if ((x -= v) <= 0) return k;
+        return e[e.length - 1][0];
+      },
+      clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
+      r2 = (x) => Math.round(x * 100) / 100,
+      mean = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0),
+      quant = (a, q) => {
+        if (!a.length) return 0;
+        let s = [...a].sort((x, y) => x - y);
+        return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))];
+      };
+
+    // ===== 1. Signature d'un montage (structure, durées, synchro, transitions, récit) =====
+    function nvzSignature(styleId, seed, o = {}) {
+      let pf = NVZ_RHYTHM[styleId];
+      if (!pf) return null;
+      let att = o.attempt ?? 0,
+        r = rngOf(seed, 0x51ed27 + att * 7919 + [...styleId].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
+      if (o.reference)
+        return {
+          style: styleId,
+          seed,
+          reference: !0,
+          variant: "ref",
+          variantLabel: "Référence du style",
+          seq: pf.ref.map((x) => [...x]),
+          diversity: 0,
+          durProfile: "regulier",
+          amp: 0.12,
+          sync: pf.sync.ref,
+          transLevel: 1,
+          narr: pf.narr.ref,
+          end: pf.ends.ref,
+          explore: 0,
+          titleTr: pf.trans.title[0],
+          mutations: [],
+        };
+      let roll = r(),
+        div = roll < 0.25 ? 0 : roll < 0.78 ? 1 : 2;
+      div = Math.max(0, div - att); // chaque nouvelle tentative est plus sage
+      let keys = Object.keys(pf.variants),
+        variant = div === 0 ? (r() < 0.55 ? "ref" : "A") : keys[Math.floor(r() * keys.length) % keys.length],
+        vdef = variant === "ref" ? { seq: pf.ref, lab: "Référence du style" } : pf.variants[variant],
+        amp = [0.15, 0.3, 0.45][div],
+        seq = vdef.seq.map(([k, w]) => [k, w * (1 + amp * (r() - 0.5))]),
+        mutations = [];
+      // diversité élevée : combinaisons nouvelles mais cohérentes
+      if (div === 2 && r() < 0.7) {
+        let nOps = 1 + (r() < 0.4 ? 1 : 0);
+        for (let i = 0; i < nOps; i++) {
+          let next = nvzMutate(pf, seq, r);
+          next && ((seq = next.seq), mutations.push(next.op));
+        }
+      }
+      let durs =
+          div === 0
+            ? { regulier: 0.7, contraste: 0.3 }
+            : div === 1
+              ? { contraste: 0.3, rafales: 0.25, crescendo: 0.25, surprise: 0.2 }
+              : { rafales: 0.3, surprise: 0.25, contraste: 0.2, vagues: 0.25 },
+        durProfile = wpick(r, durs),
+        sync = div === 0 && r() < 0.6 ? pf.sync.ref : wpick(r, pf.sync.w),
+        tl = [
+          [0.85, 1.1],
+          [0.7, 1.3],
+          [0.55, 1.5],
+        ][div],
+        transLevel = tl[0] + (tl[1] - tl[0]) * r(),
+        narr = div === 0 ? pf.narr.ref : vdef.narr && r() < 0.65 ? vdef.narr : wpick(r, pf.narr.w),
+        end = vdef.end && r() < 0.6 ? vdef.end : div === 0 ? pf.ends.ref : wpick(r, pf.ends.w),
+        titleTr = pf.trans.title[Math.floor(r() * pf.trans.title.length) % pf.trans.title.length];
+      return {
+        style: styleId,
+        seed,
+        attempt: att,
+        variant,
+        variantLabel: vdef.lab,
+        seq,
+        diversity: div,
+        durProfile,
+        amp,
+        sync,
+        transLevel: r2(transLevel),
+        narr,
+        end,
+        explore: [0, 0.25, 0.45][div],
+        titleTr,
+        mutations,
+      };
+    }
+    // opérations de variation structurelle, puis contrôle de cohérence
+    function nvzMutate(pf, seq, r) {
+      let s = seq.map((x) => [...x]),
+        defs = (k) => pf.phases[k],
+        keys = Object.keys(pf.phases),
+        rests = keys.filter((k) => defs(k).role === "rest"),
+        builds = keys.filter((k) => defs(k).role === "build"),
+        peaks = keys.filter((k) => defs(k).role === "peak"),
+        op = ["vague", "respiration", "echange", "retrait"][Math.floor(r() * 4) % 4];
+      if (op === "vague" && builds.length && peaks.length) {
+        let w = s[s.length - 2]?.[1] ?? 0.15;
+        s.splice(s.length - 1, 0, [builds[Math.floor(r() * builds.length) % builds.length], w * 0.4], [peaks[0], w * 0.5]);
+      } else if (op === "respiration" && rests.length && s.length > 3) {
+        let at = 2 + Math.floor(r() * (s.length - 3));
+        s.splice(at, 0, [rests[Math.floor(r() * rests.length) % rests.length], 0.09]);
+      } else if (op === "echange" && s.length > 4) {
+        let i = 1 + Math.floor(r() * (s.length - 3));
+        [s[i], s[i + 1]] = [s[i + 1], s[i]];
+      } else if (op === "retrait" && s.length > 4) {
+        let opt = s.map((x, i) => (i > 0 && i < s.length - 1 && defs(x[0]).opt ? i : -1)).filter((i) => i >= 0);
+        if (!opt.length) return null;
+        s.splice(opt[Math.floor(r() * opt.length) % opt.length], 1);
+      } else return null;
+      return nvzSeqValid(pf, s) ? { seq: s, op } : null;
+    }
+    function nvzSeqValid(pf, s) {
+      let d = s.map(([k]) => pf.phases[k]);
+      if (!d.length || d.some((x) => !x)) return !1;
+      if (!(d[0].role === "open" || d[0].canOpen)) return !1;
+      if (d[d.length - 1].role !== "close") return !1;
+      for (let i = 1; i < d.length; i++) if (d[i].role === "rest" && d[i - 1].role === "rest") return !1;
+      if (s.some(([k], i) => i > 0 && s[i - 1][0] === k)) return !1;
+      return !pf.needPeak || d.some((x) => x.role === "peak");
+    }
+
+    // ===== 2. Analyse musicale enrichie (temps forts, accents, énergie, ruptures) =====
+    function nvzAnalyzeMusic(x, sr, beats, bpm) {
+      let hop = 512,
+        F = Math.floor((x.length - 1024) / hop),
+        out = { reliable: !1, energy: [], accents: [], accentStrength: [], downbeat: 0, drops: [], breaks: [], builds: [], silences: [], env: { step: 0.5, v: [] } };
+      if (F < 8) return out;
+      let rms = new Float32Array(F),
+        low = new Float32Array(F),
+        lp = 0,
+        a = 1 - Math.exp((-2 * Math.PI * 150) / sr),
+        li = 0;
+      for (let f = 0; f < F; f++) {
+        let s = 0,
+          sl = 0,
+          b = f * hop;
+        for (let i = 0; i < 1024; i++) {
+          let v = x[b + i];
+          s += v * v;
+        }
+        // passe-bas simple (grosse caisse) sur la portion nouvelle de la trame
+        for (; li < b + 1024; li++) ((lp += a * (x[li] - lp)), (sl += lp * lp));
+        ((rms[f] = Math.sqrt(s / 1024)), (low[f] = Math.sqrt(sl / 1024)));
+      }
+      let le = (v) => Math.log1p(1e3 * v * v),
+        on = new Float32Array(F),
+        lo = new Float32Array(F);
+      for (let f = 1; f < F; f++)
+        ((on[f] = Math.max(0, le(rms[f]) - le(rms[f - 1]))), (lo[f] = Math.max(0, le(low[f]) - le(low[f - 1]))));
+      let fr = (t) => clamp(Math.round((t * sr - 512) / hop), 0, F - 1),
+        mx = rms.reduce((m, v) => Math.max(m, v), 0) || 1;
+      // enveloppe d'énergie toutes les 0,5 s (utile même sans battements)
+      for (let t = 0; t < x.length / sr; t += 0.5) {
+        let f0 = fr(t),
+          f1 = Math.max(f0 + 1, fr(t + 0.5)),
+          s = 0;
+        for (let f = f0; f < f1; f++) s += rms[f];
+        out.env.v.push(s / (f1 - f0) / mx);
+      }
+      let ev = out.env.v,
+        e10 = quant(ev, 0.1),
+        e90 = quant(ev, 0.9) || 1;
+      out.env.v = ev.map((v) => r2(clamp((v - e10) / Math.max(1e-6, e90 - e10), 0, 1)));
+      // silences
+      let thr = 0.02 * mx,
+        s0 = -1;
+      for (let f = 0; f <= F; f++) {
+        let q = f < F && rms[f] < thr;
+        (q && s0 < 0 && (s0 = f),
+          !q && s0 >= 0 && ((f - s0) * hop) / sr >= 0.4 && out.silences.push([r2((s0 * hop) / sr), r2((f * hop) / sr)]),
+          !q && (s0 = -1));
+      }
+      if (!(bpm > 0) || beats.length < 8) return out;
+      // force de chaque temps (attaque + grave) et énergie entre deux temps
+      let n = beats.length,
+        st = [],
+        en = [];
+      for (let i = 0; i < n; i++) {
+        let c = fr(beats[i]),
+          m = 0;
+        for (let f = Math.max(1, c - 2); f <= Math.min(F - 1, c + 2); f++) m = Math.max(m, on[f] + 0.7 * lo[f]);
+        st.push(m);
+        let c1 = i + 1 < n ? fr(beats[i + 1]) : Math.min(F, c + 8),
+          s = 0;
+        for (let f = c; f < Math.max(c + 1, c1); f++) s += rms[f];
+        en.push(s / Math.max(1, c1 - c));
+      }
+      let s90 = quant(st, 0.9) || 1,
+        med = quant(st, 0.5);
+      out.accentStrength = st.map((v) => r2(clamp(v / s90, 0, 1)));
+      let a75 = quant(st, 0.72);
+      out.accents = beats.filter((_, i) => st[i] >= a75 && st[i] >= med * 1.25);
+      // premier temps des mesures (phase de 4 temps la plus marquée)
+      let best = -1;
+      for (let p = 0; p < 4; p++) {
+        let s = 0;
+        for (let i = p; i < n; i += 4) s += st[i];
+        s > best && ((best = s), (out.downbeat = p));
+      }
+      // énergie lissée et normalisée par temps
+      let sm = en.map((_, i) => mean(en.slice(Math.max(0, i - 3), i + 5))),
+        q10 = quant(sm, 0.1),
+        q90 = quant(sm, 0.9);
+      out.energy = sm.map((v) => r2(clamp((v - q10) / Math.max(1e-9, q90 - q10), 0, 1)));
+      let E = out.energy,
+        lastDrop = -99,
+        lastBreak = -99,
+        b0 = -1;
+      for (let i = 8; i < n - 4; i++) {
+        let before = mean(E.slice(i - 8, i)),
+          after = mean(E.slice(i, i + 4)),
+          ratio = mean(en.slice(i, i + 4)) / Math.max(1e-9, mean(en.slice(i - 8, i)));
+        // « drop » probable : forte remontée d'énergie après un passage calme
+        before <= 0.45 && after >= 0.7 && ratio >= 1.6 && i - lastDrop >= 16 && (out.drops.push(r2(beats[i])), (lastDrop = i));
+        // rupture : chute nette d'énergie
+        before - after > 0.3 && ratio <= 1 / 1.6 && i - lastBreak >= 16 && (out.breaks.push(r2(beats[i])), (lastBreak = i));
+        // montée : pente positive soutenue
+        let rising = E[i] - E[i - 8] > 0.2 && E[i] < 0.8;
+        (rising && b0 < 0 && (b0 = i),
+          !rising && b0 >= 0 && (i - b0 >= 4 && out.builds.push([r2(beats[b0]), r2(beats[i])]), (b0 = -1)));
+      }
+      let iv = [];
+      for (let i = 1; i < n; i++) iv.push(beats[i] - beats[i - 1]);
+      let cv = Math.sqrt(mean(iv.map((v) => (v - mean(iv)) ** 2))) / Math.max(1e-6, mean(iv)),
+        // contraste temps / contretemps : sans vraie pulsation, la grille détectée n'est pas fiable
+        mid = [];
+      for (let i = 0; i + 1 < n; i++) {
+        let c = fr((beats[i] + beats[i + 1]) / 2),
+          m = 0;
+        for (let f = Math.max(1, c - 2); f <= Math.min(F - 1, c + 2); f++) m = Math.max(m, on[f] + 0.7 * lo[f]);
+        mid.push(m);
+      }
+      out.beatContrast = r2(mean(st) / Math.max(1e-6, mean(mid)));
+      ((out.regularity = r2(1 - clamp(cv, 0, 1))), (out.reliable = cv < 0.25 && out.beatContrast >= 1.25));
+      return out;
+    }
+    // remplace l'analyse de la musique : mêmes champs qu'avant, plus les nouvelles informations
+    let nvzMusicCache = new Map();
+    us = async function (e) {
+      let t = Ve(e),
+        key = Et(t),
+        c = nvzMusicCache.get(key);
+      if (c) return { ...c, path: e };
+      let s;
+      try {
+        s = await ra(t, 22050, !1);
+      } catch {
+        throw new Error(`Musique illisible dans ce navigateur : ${t.name}`);
+      }
+      let n = s.length,
+        x = new Float32Array(n);
+      for (let f = 0; f < s.numberOfChannels; f++) {
+        let h = s.getChannelData(f);
+        for (let w = 0; w < n; w++) x[w] += h[w] / s.numberOfChannels;
+      }
+      let { bpm, beats } = pr(x, s.sampleRate),
+        u = { path: e, duration: n / s.sampleRate, bpm, beats };
+      try {
+        Object.assign(u, nvzAnalyzeMusic(x, s.sampleRate, beats, bpm));
+      } catch (err) {
+        console.warn("NVZ : analyse musicale avancée ignorée", err);
+      }
+      return (nvzMusicCache.set(key, u), Vr.set(key, u), u);
+    };
+
+    // grille musicale exploitable par le moteur
+    function nvzGrid(music) {
+      let beats = music?.beats ?? [];
+      if (!music || !(music.bpm > 0) || beats.length < 8 || music.reliable === !1) return { ok: !1, env: music?.env };
+      let iv = [];
+      for (let i = 1; i < beats.length; i++) iv.push(beats[i] - beats[i - 1]);
+      let period = quant(iv, 0.5),
+        dp = music.downbeat ?? 0,
+        acc = new Set((music.accents ?? []).map((t) => Math.round(t * 100))),
+        // sans analyse avancée (ancienne musique en cache), un temps sur deux sert d'accent
+        isAcc = (i) => (acc.size ? acc.has(Math.round(beats[i] * 100)) : (i - dp) % 2 === 0);
+      return {
+        ok: !0,
+        beats,
+        period,
+        dp,
+        isAcc,
+        bar: (i) => (((i - dp) % 4) + 4) % 4 === 0,
+        phrase: (i) => (((i - dp) % 16) + 16) % 16 === 0,
+        energy: music.energy ?? [],
+        env: music.env,
+        drops: music.drops ?? [],
+        breaks: music.breaks ?? [],
+      };
+    }
+    function nvzEnergyAt(g, t) {
+      if (g.ok && g.energy.length) {
+        let i = g.beats.findIndex((b) => b > t);
+        return g.energy[clamp(i < 0 ? g.beats.length - 1 : i - 1, 0, g.energy.length - 1)] ?? 0.5;
+      }
+      let v = g.env?.v;
+      return v?.length ? (v[clamp(Math.floor(t / (g.env.step || 0.5)), 0, v.length - 1)] ?? 0.5) : 0.5;
+    }
+    // choisit l'instant de coupe selon la stratégie, sans sortir de [lo, hi]
+    function nvzSnap(g, R, d, lo, hi, rule, st, r) {
+      if (!g.ok || rule === "libre") return { d, how: "libre" };
+      let a = R + lo,
+        b = R + hi,
+        want = R + d,
+        cand = [];
+      for (let i = 0; i < g.beats.length; i++) {
+        let t = g.beats[i];
+        if (t < a - 1e-6) continue;
+        if (t > b + 1e-6) break;
+        cand.push(i);
+      }
+      let near = (list, map = (i) => g.beats[i]) =>
+        list.reduce((best, i) => (best === void 0 || Math.abs(map(i) - want) < Math.abs(map(best) - want) ? i : best), void 0);
+      if (rule === "souple") {
+        let i = near(cand);
+        return i !== void 0 && Math.abs(g.beats[i] - want) <= Math.max(0.12, 0.15 * d)
+          ? ((st.last = i), { d: g.beats[i] - R, how: "souple" })
+          : { d, how: "libre" };
+      }
+      if (rule === "decale" && r() < 0.2) {
+        let mids = cand.filter((i) => i + 1 < g.beats.length).map((i) => (g.beats[i] + g.beats[i + 1]) / 2).filter((t) => t <= b);
+        if (mids.length) {
+          let t = mids.reduce((p, q) => (Math.abs(q - want) < Math.abs(p - want) ? q : p));
+          return ((st.last = void 0), { d: t - R, how: "décalé" });
+        }
+      }
+      let rel = (k) => cand.filter((i) => st.last === void 0 || (i - st.last) % k === 0),
+        filt =
+          rule === "accents"
+            ? cand.filter(g.isAcc)
+            : rule === "2temps"
+              ? rel(2)
+              : rule === "4temps"
+                ? rel(4)
+                : rule === "mesure"
+                  ? cand.filter(g.bar)
+                  : rule === "phrase"
+                    ? cand.filter(g.phrase).concat(cand.filter(g.bar))
+                    : cand,
+        i = near(filt.length ? filt : cand);
+      if (i === void 0) return { d, how: "libre" };
+      st.last = i;
+      return { d: g.beats[i] - R, how: filt.length ? rule : "temps" };
+    }
+
+    // ===== 3. Phases : proportions normalisées, réduites ou fusionnées si le temps manque =====
+    function nvzLayout(pf, sig, Tshots, nAvail, photoRatio, startAt, g, rep) {
+      let seq = sig.seq.map(([k, w]) => ({ key: k, def: pf.phases[k], w: Math.max(0.01, w) })),
+        meanShot = (def) => {
+          let mid = (def.d[0] + def.d[1]) / 2,
+            // recouvrement moyen des transitions (le film est raccourci d'autant)
+            ov = clamp(def.tr * sig.transLevel, 0, 0.95) * mean(pf.trans.dur) * 0.8;
+          return Math.max(0.3, (1 - photoRatio) * mid + photoRatio * Math.max(pf.photoMin, mid) - ov);
+        },
+        minT = (p) => (p.def.role === "peak" || p.def.role === "build" ? 2 : 1) * p.def.d[0],
+        norm = () => {
+          let s = seq.reduce((t, p) => t + p.w, 0);
+          seq.forEach((p) => ((p.w /= s), (p.T = p.w * Tshots)));
+        };
+      norm();
+      for (let guard = 0; guard < 20 && seq.length > 1; guard++) {
+        let i = seq.findIndex((p) => p.T < minT(p));
+        if (i < 0) break;
+        let p = seq[i];
+        if (seq.length <= 2) break;
+        if (p.def.opt || (i > 0 && i < seq.length - 1)) {
+          let j = i > 0 && i < seq.length - 1 && seq[i + 1].def.role === p.def.role ? i + 1 : i > 0 ? i - 1 : i + 1;
+          (seq[j] && (seq[j].w += p.w), seq.splice(i, 1), rep.adjust.push(`phase « ${p.def.lab} » ${p.def.opt ? "supprimée" : "fusionnée"} (durée insuffisante)`));
+        } else {
+          let j = i === 0 ? 1 : i - 1;
+          ((p.w += seq[j].w * 0.5), (seq[j].w *= 0.5));
+        }
+        // deux phases identiques côte à côte → une seule
+        for (let k = seq.length - 1; k > 0; k--)
+          seq[k].key === seq[k - 1].key && ((seq[k - 1].w += seq[k].w), seq.splice(k, 1));
+        norm();
+      }
+      // alignement des frontières de phases sur la musique (drop, phrase ou mesure proche)
+      if (g.ok) {
+        let t = startAt;
+        for (let i = 0; i < seq.length - 1; i++) {
+          t += seq[i].T;
+          let win = Math.max(1.5, 0.15 * Math.min(seq[i].T, seq[i + 1].T)),
+            peak = seq[i + 1].def.role === "peak",
+            drop = peak && g.drops.find((d) => Math.abs(d - t) <= win * 1.6),
+            cands = [];
+          for (let k = 0; k < g.beats.length; k++)
+            Math.abs(g.beats[k] - t) <= win && cands.push({ t: g.beats[k], w: g.phrase(k) ? 0 : g.bar(k) ? 0.4 : 1 });
+          let tgt = drop ?? cands.sort((x, y) => x.w + Math.abs(x.t - t) / win - (y.w + Math.abs(y.t - t) / win))[0]?.t;
+          if (tgt !== void 0) {
+            let dlt = tgt - t;
+            if (seq[i].T + dlt >= minT(seq[i]) && seq[i + 1].T - dlt >= minT(seq[i + 1])) {
+              ((seq[i].T += dlt), (seq[i + 1].T -= dlt), (t = tgt));
+              drop && rep.adjust.push(`« ${seq[i + 1].def.lab} » calée sur une montée d'énergie de la musique (${r2(tgt)} s)`);
+            }
+          }
+        }
+      }
+      // nombre de plans par phase, limité par les médias disponibles
+      seq.forEach((p) => (p.n = Math.max(1, Math.round(p.T / meanShot(p.def)))));
+      let need = seq.reduce((t, p) => t + p.n, 0);
+      if (need > nAvail) {
+        let k = nAvail / need;
+        seq.forEach((p) => (p.n = Math.max(1, Math.floor(p.n * k))));
+        for (let guard = 0; seq.reduce((t, p) => t + p.n, 0) > nAvail && guard < 50; guard++) {
+          let i = seq.reduce((b, p, j) => (p.n > seq[b].n ? j : b), 0);
+          if (seq[i].n > 1) seq[i].n--;
+          else {
+            let o = seq.findIndex((p, j) => j > 0 && j < seq.length - 1);
+            if (o < 0) break;
+            (rep.adjust.push(`phase « ${seq[o].def.lab} » retirée (pas assez de fichiers)`), (seq[o + 1 < seq.length ? o + 1 : o - 1].T += seq[o].T), seq.splice(o, 1));
+          }
+        }
+        rep.adjust.push(`peu de fichiers : ${nAvail} plans répartis sur ${seq.length} phases`);
+      }
+      let acc = startAt;
+      seq.forEach((p) => ((acc += p.T), (p.endT = acc)));
+      return seq;
+    }
+
+    // ===== 4. Sélection des médias et ordre narratif =====
+    function nvzFeatures(shots, style, ctx, map) {
+      let f = shots.map((s) => {
+        let q = _t(ctx, s.parent ?? s.id),
+          m = s.kind === "video" ? Da(s, ctx) : 0,
+          sp = s.audioActive ?? 0,
+          lum = s.samples?.length ? mean(s.samples.map((x) => x.luma)) : 128;
+        return {
+          s,
+          id: s.id,
+          q,
+          m,
+          sp,
+          lum,
+          photo: s.kind === "photo",
+          len: s.kind === "photo" ? 1 / 0 : s.end - s.start,
+          t: He(s, map),
+          file: s.mediaId,
+          interest: 0.55 * q + 0.3 * m * (0.4 + style.preferMotion) + 0.3 * sp * style.preferSpeech,
+          energy: s.kind === "photo" ? 0.3 + 0.15 * q : clamp(0.65 * m + 0.25 * q + 0.1 * sp, 0, 1),
+        };
+      });
+      let t0 = Math.min(...f.map((x) => x.t)),
+        t1 = Math.max(...f.map((x) => x.t));
+      f.forEach((x, i) => (x.tf = t1 > t0 ? (x.t - t0) / (t1 - t0) : i / Math.max(1, f.length - 1)));
+      return f;
+    }
+    function nvzChoose(feats, N, sig, r, nFiles) {
+      let pool = [...feats].sort((a, b) => a.t - b.t);
+      if (pool.length <= N) return pool;
+      let cap = Math.max(2, Math.ceil((N / Math.max(1, nFiles)) * 1.6)),
+        used = new Map(),
+        out = [];
+      for (let i = 0; i < N; i++) {
+        let bucket = pool.slice(Math.floor((i * pool.length) / N), Math.floor(((i + 1) * pool.length) / N));
+        if (!bucket.length) continue;
+        let ok = bucket.filter((x) => (used.get(x.file) ?? 0) < cap);
+        ok.length || (ok = bucket);
+        ok.sort((a, b) => b.interest - a.interest);
+        // variation de sélection limitée aux plans presque aussi bons que le meilleur
+        let alts = ok.filter((x) => x.interest >= ok[0].interest - 0.12).slice(0, 3),
+          x = r(),
+          k = sig.explore && alts.length > 1 ? (x < 1 - sig.explore ? 0 : x < 1 - sig.explore / 3 || alts.length < 3 ? 1 : 2) : 0,
+          pick = alts[Math.min(k, alts.length - 1)];
+        (out.push(pick), used.set(pick.file, (used.get(pick.file) ?? 0) + 1));
+      }
+      // les meilleurs plans du lot ne doivent pas manquer (climax, final)
+      let chosen = new Set(out),
+        top = [...pool].sort((a, b) => b.interest - a.interest).slice(0, Math.max(2, Math.round(N * 0.12)));
+      for (let x of top) {
+        if (chosen.has(x)) continue;
+        let near = out
+          .map((y, i) => ({ y, i }))
+          .filter(({ y }) => Math.abs(y.tf - x.tf) < 0.15 && y.interest < x.interest - 0.1)
+          .sort((p, q) => p.y.interest - q.y.interest)[0];
+        near && (chosen.delete(near.y), chosen.add(x), (out[near.i] = x));
+      }
+      return out.sort((a, b) => a.t - b.t);
+    }
+    // répartit les plans choisis dans les phases (créneaux) selon le récit retenu
+    function nvzAssign(sel, phases, sig, pf, r, ordered) {
+      let N = sel.length,
+        slots = [],
+        idx = 0;
+      phases.forEach((p, pi) =>
+        Array.from({ length: p.n }, (_, j) =>
+          slots.push({ pi, j, role: p.def.role, e: p.def.e + (p.def.role === "build" ? 0.2 * (j / Math.max(1, p.n - 1) - 0.5) : 0), pos: (idx++ + 0.5) / N }),
+        ),
+      );
+      slots.length = Math.min(slots.length, N);
+      let narr = sig.narr,
+        res = new Array(slots.length);
+      if (ordered || narr === "chrono" || narr === "souvenirs" || narr === "action-reaction" || narr === "alternance") {
+        let list = ordered ? sel : [...sel].sort((a, b) => a.t - b.t);
+        if (narr === "souvenirs" && !ordered) list = nvzMemories(list);
+        slots.forEach((s, i) => (res[i] = list[i]));
+      } else {
+        let wC = narr === "energie" ? 0.45 : 1,
+          wE = narr === "energie" ? 1 : narr === "meilleur-au-climax" ? 0.5 : 0.35,
+          free = new Set(sel),
+          order = slots.map((s, i) => i).sort((a, b) => (slots[b].role === "peak") - (slots[a].role === "peak") || slots[b].e - slots[a].e);
+        for (let i of order) {
+          let s = slots[i],
+            best,
+            bc = 1 / 0;
+          for (let x of free) {
+            let c = wC * Math.abs(x.tf - s.pos) * 2 + wE * Math.abs(x.energy - s.e);
+            narr === "meilleur-au-climax" && s.role === "peak" && (c -= 0.6 * x.interest);
+            c < bc && ((bc = c), (best = x));
+          }
+          (free.delete(best), (res[i] = best));
+        }
+      }
+      // ordre interne de chaque phase : chronologique (accélération : énergie croissante)
+      if (!ordered)
+        phases.forEach((p, pi) => {
+          let ids = slots.map((s, i) => (s.pi === pi ? i : -1)).filter((i) => i >= 0),
+            xs = ids.map((i) => res[i]);
+          narr === "energie" && p.def.shape === "crescendo" ? xs.sort((a, b) => a.energy - b.energy) : xs.sort((a, b) => a.t - b.t);
+          p.def.pair && narr === "action-reaction" && (xs = nvzPairs(xs));
+          ids.forEach((i, k) => (res[i] = xs[k]));
+        });
+      // ouverture forte : un plan marquant en tout premier
+      if (!ordered && narr === "fort-d-abord" && res.length > 3) {
+        let firstPhase = slots.filter((s) => s.pi === 0).length,
+          k = res.reduce((b, x, i) => (i > 0 && i < res.length - 1 && x.q * 0.6 + x.m * 0.4 > res[b].q * 0.6 + res[b].m * 0.4 ? i : b), 1);
+        k >= firstPhase && ([res[0], res[k]] = [res[k], res[0]]);
+      }
+      return { slots, res };
+    }
+    // regroupe en « souvenirs » (journées ou moments proches), le plus fort à la fin
+    function nvzMemories(list) {
+      let groups = [],
+        cur = [];
+      list.forEach((x, i) => {
+        i && (x.t - list[i - 1].t > 2 * 3600e3 || Rt(x.t) !== Rt(list[i - 1].t)) && (groups.push(cur), (cur = []));
+        cur.push(x);
+      });
+      cur.length && groups.push(cur);
+      if (groups.length < 3) return list;
+      let score = (g) => mean(g.map((x) => x.interest)),
+        best = groups.reduce((b, g) => (score(g) > score(b) ? g : b), groups[0]);
+      return [...groups.filter((g) => g !== best), best].flat();
+    }
+    // action → réaction : un plan animé suivi du plan sonore le plus proche dans le temps
+    function nvzPairs(xs) {
+      let out = [],
+        rest = [...xs];
+      for (; rest.length; ) {
+        let a = rest.shift();
+        out.push(a);
+        if (a.m < 0.45 || !rest.length) continue;
+        let j = rest.reduce((b, y, i) => (y.sp > 0.4 && (b < 0 || Math.abs(y.t - a.t) < Math.abs(rest[b].t - a.t)) ? i : b), -1);
+        j >= 0 && Math.abs(rest[j].t - a.t) < 600e3 && out.push(rest.splice(j, 1)[0]);
+      }
+      return out;
+    }
+    // évite les automatismes visuels : plans quasi identiques ou immobiles à la suite
+    function nvzDiversify(res, slots, phases, rep) {
+      let similar = (a, b) => a && b && a.file === b.file && Math.abs(a.t - b.t) < 2500 && Math.abs(a.lum - b.lum) < 12,
+        n = 0;
+      for (let i = 1; i < res.length - 1; i++) {
+        let staticRun = i >= 2 && [res[i - 2], res[i - 1], res[i]].every((x) => x.m < 0.2) && ["build", "peak"].includes(slots[i].role);
+        if (!similar(res[i - 1], res[i]) && !staticRun) continue;
+        let lim = Math.min(res.length - 1, i + 4);
+        for (let j = i + 1; j < lim; j++)
+          if (slots[j].pi === slots[i].pi && !similar(res[i - 1], res[j]) && !similar(res[j], res[i + 1]) && (!staticRun || res[j].m >= 0.2)) {
+            ([res[i], res[j]] = [res[j], res[i]], n++);
+            break;
+          }
+      }
+      n && rep.adjust.push(`${n} permutation(s) pour éviter des plans trop semblables à la suite`);
+    }
+
+    // ===== 5. Construction de la timeline =====
+    function nvzMeanShot(pf, sig) {
+      let tot = sig.seq.reduce((t, [, w]) => t + w, 0);
+      return sig.seq.reduce((t, [k, w]) => t + (w / tot) * ((pf.phases[k].d[0] + pf.phases[k].d[1]) / 2), 0);
+    }
+    function nvzBuild(picks, an, a, i, by, ctx, sig, pf, scale = 1) {
+      let rep = { adjust: [], durations: [], sync: {} },
+        map = za(an),
+        o = i.locale ?? "fr-FR",
+        warn = [],
+        u = Ta(a, i),
+        f = a.titles.duration,
+        seed = sig.seed,
+        R_ = (salt) => rngOf(seed, salt + (sig.reference ? 0x2a : 0) + (sig.attempt ?? 0) * 104729),
+        rSel = R_(0x1001),
+        rDur = R_(0x2002),
+        rTr = R_(0x3003),
+        rFx = R_(0x4004),
+        muted = new Set(i.mutedPaths ?? []),
+        g = nvzGrid(i.music),
+        gemini = by === "gemini" && picks.length >= 3,
+        all = gr(an, a);
+      if (!all.length) return null;
+      // peu de fichiers : plusieurs moments distincts d'un même long plan vidéo (jamais les mêmes images)
+      let est = Math.max(3, u - ((a.titles.intro ? 1 : 0) + 1) * f) / nvzMeanShot(pf, sig);
+      if (!gemini && all.length < est * 1.1) {
+        let ratio = (est * 1.1) / all.length,
+          piece = Math.max(2, nvzMeanShot(pf, sig) * 1.6),
+          out = [];
+        for (let s of all) {
+          let L = s.end - s.start,
+            k = s.kind === "video" ? Math.min(Math.floor(L / piece), Math.ceil(ratio)) : 1;
+          if (k < 2) {
+            out.push(s);
+            continue;
+          }
+          for (let j = 0; j < k; j++) {
+            let a0 = s.start + (L * j) / k,
+              b0 = s.start + (L * (j + 1)) / k;
+            out.push({ ...s, id: `${s.id}~${j}`, parent: s.id, start: a0, end: b0, samples: s.samples.filter((q) => q.t >= a0 && q.t < b0) });
+          }
+        }
+        out.length > all.length && rep.adjust.push(`peu de fichiers : ${out.length - all.length} moments supplémentaires pris dans les vidéos longues`);
+        all = out;
+      }
+      let feats = nvzFeatures(gemini ? picks.map((p) => p.shot) : all, a, ctx, map),
+        byId = new Map(feats.map((x) => [x.id, x])),
+        photoRatio = feats.filter((x) => x.photo).length / feats.length,
+        titleTr = { type: sig.titleTr || a.transitions.chapter, duration: a.transitions.chapterDuration },
+        nDays = new Set(feats.map((x) => Rt(x.t))).size,
+        chrono = gemini || ["chrono", "souvenirs", "action-reaction", "alternance"].includes(sig.narr),
+        chapters = a.titles.chapters && chrono && !gemini && nDays > 1,
+        titleTime = ((a.titles.intro ? 1 : 0) + 1 + (chapters ? nDays : 0)) * (f + titleTr.duration),
+        Tshots = Math.max(3, u - titleTime),
+        phases = nvzLayout(pf, sig, Tshots, feats.length, photoRatio, a.titles.intro ? f : 0, g, rep),
+        _sc = scale !== 1 && phases.forEach((p) => (p.n = Math.max(1, Math.round(p.n * scale)))),
+        N = Math.min(feats.length, phases.reduce((t, p) => t + p.n, 0)),
+        // médias insuffisants : on allonge un peu les plans (sans perdre l'identité du style)
+        stretch = clamp(phases.reduce((t, p) => t + p.T, 0) / Math.max(1, phases.reduce((t, p) => t + p.n * ((p.def.d[0] + p.def.d[1]) / 2), 0)), 1, pf.maxStretch ?? 1.3),
+        sel = gemini ? picks.map((p) => byId.get(p.shot.id)).filter(Boolean) : nvzChoose(feats, N, sig, rSel, an.media.length);
+      // Gemini a proposé trop de plans pour la durée : on retire les moins intéressants (ni le premier ni le dernier)
+      for (let lim = Math.ceil(N * 1.25); gemini && sel.length > Math.max(3, lim); ) {
+        let k = 1;
+        for (let j = 2; j < sel.length - 1; j++) sel[j].interest < sel[k].interest && (k = j);
+        sel.splice(k, 1);
+      }
+      if (sel.length !== phases.reduce((t, p) => t + p.n, 0)) {
+        // nombre de plans différent du prévu (Gemini, ou fichiers insuffisants) : on répartit à nouveau, chaque phase garde au moins un plan
+        let tot = phases.reduce((t, p) => t + p.T, 0);
+        phases.forEach((p) => (p.n = Math.max(1, Math.round((p.T / tot) * sel.length))));
+        for (; phases.length > 2 && sel.length < phases.length; ) {
+          let o = phases.findIndex((p, j) => j > 0 && j < phases.length - 1 && p.def.opt);
+          (o < 0 && (o = 1), rep.adjust.push(`phase « ${phases[o].def.lab} » retirée (pas assez de plans)`), (phases[o - 1].T += phases[o].T), phases.splice(o, 1));
+        }
+        for (let d = phases.reduce((t, p) => t + p.n, 0) - sel.length, k = 0; d !== 0 && k < 400; k++) {
+          let j = k % phases.length;
+          d > 0 && phases[j].n > 1 ? (phases[j].n--, d--) : d < 0 && (phases[j].n++, d++);
+        }
+      }
+      let { slots, res } = nvzAssign(sel, phases, sig, pf, rSel, gemini);
+      gemini || nvzDiversify(res, slots, phases, rep);
+      // plan final selon le type de conclusion
+      let lastI = res.length - 1;
+      if (!gemini && lastI > 2) {
+        let lateOK = (x) => !chrono || x.tf >= 0.6,
+          lastPhase = slots[lastI].pi,
+          medQ = quant(res.map((x) => x.q), 0.5),
+          pool0 = res.map((x, k) => ({ x, k })).filter(({ x, k }) => k > 0 && (slots[k].pi === lastPhase || k >= res.length * 0.75 || !chrono) && lateOK(x)),
+          pool = pool0.filter(({ x }) => x.q >= medQ).length ? pool0.filter(({ x }) => x.q >= medQ) : pool0,
+          sc = {
+            fort: (x) => x.interest + 0.3 * x.m,
+            sec: (x) => x.interest + 0.4 * x.m,
+            ralenti: (x) => x.q + 0.5 * x.m - (x.len < 2.5 ? 1 : 0),
+            pose: (x) => x.q - 0.4 * x.m + (x.photo ? 0.1 : 0) + (x.len >= 4 ? 0.2 : 0),
+            bouquet: (x) => x.interest + 0.2 * x.m,
+            chaleureux: (x) => x.q + 0.2 * x.sp,
+          }[sig.end] ?? ((x) => x.interest),
+          ranked = [...pool].sort((p, q) => sc(q.x) - sc(p.x)),
+          alts = ranked.filter((c) => sc(c.x) >= sc(ranked[0].x) - 0.15).slice(0, 3),
+          best = alts.length ? alts[Math.min(alts.length - 1, Math.floor(rSel() * (1 + sig.diversity)))] : null;
+        best && best.k !== lastI && ([res[lastI], res[best.k]] = [res[best.k], res[lastI]]);
+      }
+      // ralentis : rares, sur des plans animés sans paroles, dans les phases qui s'y prêtent
+      let slow = new Set(),
+        sMax = Math.min(pf.slow.max, a.effects.slowmo.max ?? 0),
+        sCount = sMax <= 0 ? 0 : rFx() < pf.slow.prob ? Math.max(1, Math.round(sMax * (0.5 + 0.5 * rFx()))) : 0;
+      sig.end === "ralenti" && res[lastI]?.len >= 2.5 && !res[lastI].photo && res[lastI].sp < 0.5 && (slow.add(lastI), sCount--);
+      res
+        .map((x, k) => ({ x, k }))
+        .filter(({ x, k }) => !x.photo && x.sp < 0.4 && x.len >= 2 && (phases[slots[k].pi].def.slow || pf.slow.roles.includes(slots[k].role)))
+        .sort((p, q) => q.x.m + q.x.q - (p.x.m + p.x.q))
+        .forEach(({ k }) => {
+          sCount > 0 && ![...slow].some((s) => Math.abs(s - k) < 3) && (slow.add(k), sCount--);
+        });
+      // --- assemblage ---
+      let P = [],
+        R = 0,
+        lastTr = [],
+        lastDur = [],
+        snapSt = {},
+        pushDir = 0,
+        kb = -1,
+        Ntr = (Y, Z) => {
+          let V = P[P.length - 1];
+          if (!V || Y.type === "cut") return;
+          let K = Math.min(Y.duration, V.duration * 0.35, Z * 0.35);
+          K < 0.08 || ((V.next = { type: Y.type, duration: r2(K) }), (R -= V.next.duration));
+        },
+        pickTr = (set) => {
+          let ok = set.filter((x) => !lastTr.slice(-3).includes(x));
+          ok.length || (ok = set);
+          let t = ok[Math.floor(rTr() * ok.length) % ok.length];
+          return (lastTr.push(t), t);
+        },
+        dates = res.map((x) => x.t),
+        he = i.title?.trim() || a.name,
+        ce = un(dates, o),
+        chapShift = 0,
+        addTitle = (txt, chapter) => {
+          let K = f + titleTr.duration * ((P.length ? 1 : 0) + 1),
+            R0 = R;
+          Ntr(titleTr, K);
+          let s = nvzSnap(g, R, K, K * 0.8, K * 1.4, "mesure", {}, rTr);
+          (P.push({ kind: "title", in: 0, out: s.d, duration: s.d, text: txt, keepAudio: !1 }), (R += s.d));
+          chapter && (chapShift += R - R0);
+        };
+      a.titles.intro && addTitle(he);
+      let day = "",
+        dayN = 0,
+        pIdx = -1,
+        jIn = 0,
+        speechK = pf.speechKeep;
+      res.forEach((x, k) => {
+        let sl = slots[k],
+          ph = phases[sl.pi],
+          def = ph.def,
+          V = x.s,
+          K = map.get(V.mediaId),
+          pick = gemini ? picks.find((p) => p.shot.id === V.id) : void 0,
+          newPhase = sl.pi !== pIdx;
+        newPhase && ((pIdx = sl.pi), (jIn = 0), (snapSt = {}));
+        // chapitres (Gemini) ou changement de jour (récit chronologique)
+        let chap = pick?.chapter,
+          dk = Rt(x.t);
+        (!chap && chapters && dk !== day && (dayN++, (chap = `Jour ${dayN}`)), (day = dk), chap && addTitle(chap, !0));
+        let isLast = k === lastI,
+          me = slow.has(k) ? a.effects.slowmo.speed : 1,
+          avail = x.photo ? 1 / 0 : x.len / me,
+          sk = def.role === "peak" ? Math.min(stretch, 1.15) : stretch,
+          lo = def.d[0] * sk,
+          hi = def.d[1] * sk;
+        // plage de durée du plan
+        x.photo && ((lo = Math.max(pf.photoMin, lo)), (hi = Math.max(hi, pf.photoMin * 1.3)));
+        isLast && ([lo, hi] = pf.final);
+        let keepSpeech = !x.photo && !!K?.hasAudio && (!i.music || (a.keepOriginalAudio && x.sp >= speechK)) && !muted.has(K?.path ?? ""),
+          talk = !x.photo && !!K?.hasAudio && x.sp >= 0.55;
+        // fous rires, dialogues : plans plus longs (même si le son est coupé, l'image raconte la scène)
+        def.speech && talk && ((lo = Math.max(lo, def.speech[0])), (hi = Math.max(hi, def.speech[1])));
+        // paroles conservées sur la musique : assez longues pour rester intelligibles
+        keepSpeech && i.music && pf.speechMin && ((lo = Math.max(lo, pf.speechMin)), (hi = Math.max(hi, pf.speechMin * 1.6)));
+        // forme de la durée dans la phase (profil de variation de la signature)
+        let n = ph.n,
+          pos = n > 1 ? jIn / (n - 1) : 0.5,
+          amp = sig.amp,
+          q = rDur(),
+          uu;
+        switch (sig.durProfile) {
+          case "contraste":
+            uu = (jIn % 2 ? 0.78 : 0.22) + amp * 0.4 * (q - 0.5);
+            break;
+          case "rafales":
+            uu = jIn % (3 + (k % 2)) === 2 + (k % 2) ? 0.88 + 0.12 * q : 0.08 + 0.2 * q;
+            break;
+          case "crescendo":
+            uu = ["build", "peak"].includes(def.role) ? 0.85 - 0.7 * pos : 0.25 + 0.6 * pos;
+            uu += amp * 0.3 * (q - 0.5);
+            break;
+          case "surprise":
+            uu = 0.45 + amp * (q - 0.5);
+            def.role !== "peak" && rDur() < 0.12 && (uu = 1.25);
+            break;
+          case "vagues":
+            uu = 0.5 + 0.42 * Math.sin(2 * Math.PI * (jIn / 4 + (seed % 7) / 7));
+            break;
+          default:
+            uu = 0.5 + amp * (q - 0.5);
+        }
+        def.shape === "crescendo" && (uu = 0.6 * uu + 0.4 * (1 - pos));
+        def.shape === "decrescendo" && (uu = 0.6 * uu + 0.4 * pos);
+        def.shape === "alterne" && (uu = 0.5 * uu + 0.5 * (jIn % 2 ? 0.95 : 0.05));
+        let d = lo + clamp(uu, 0, 1.3) * (hi - lo);
+        // la musique module légèrement : plus court quand elle s'intensifie, plus long quand elle se calme
+        d *= 1 + pf.energyMod * (0.5 - nvzEnergyAt(g, R + d / 2));
+        pick?.duration && pick.duration >= lo && pick.duration <= hi && (d = (d + pick.duration) / 2);
+        // anti-automatisme : pas trois plans de durée quasi identique à la suite
+        let rule = NVZ_SYNC[sig.sync]?.[def.role] ?? "souple",
+          strictBeat = ["temps", "2temps"].includes(rule) && def.role === "peak",
+          runMax = strictBeat ? 3 : 2;
+        lastDur.length >= runMax &&
+          lastDur.slice(-runMax).every((v) => Math.abs(v - d) < 0.1 * d) &&
+          ((d *= q < 0.5 ? 0.7 : 1.35), (rep.broken = (rep.broken ?? 0) + 1));
+        // transition d'entrée
+        let prev = P[P.length - 1],
+          tr = { type: "cut", duration: 0 },
+          tdur = pf.trans.dur[0] + (pf.trans.dur[1] - pf.trans.dur[0]) * rTr();
+        if (prev?.kind === "title") tr = titleTr;
+        else if (prev) {
+          let rate = clamp(def.tr * sig.transLevel, pf.identity.softMin ? pf.identity.softMin + 0.08 : 0, 0.95);
+          if (newPhase) {
+            let set = def.role === "peak" ? pf.trans.peak : pf.trans.phase;
+            def.noFlash && (set = set.filter((t) => !["fadewhite", "glare"].includes(t)));
+            let t = pickTr(set.length ? set : pf.trans.phase);
+            tr = { type: t, duration: t === "cut" ? 0 : tdur * 1.2 };
+          } else if (pick?.transition === "fade" || rTr() < rate || (me < 1 && a.preferMotion < 0.5)) {
+            let set = def.noFlash ? pf.trans.inside.filter((t) => !["fadewhite", "glare"].includes(t)) : pf.trans.inside;
+            tr = { type: pickTr(set), duration: tdur };
+          }
+        }
+        // coupe calée sur la musique
+        let hard = def.hard && !x.photo ? def.hard : x.photo ? Math.max(0.5, pf.photoMin * 0.8) : Math.max(pf.hardMin, 0.5),
+          win = [Math.max(hard, Math.min(lo * 0.85, d)), Math.max(Math.min(hi * 1.2, avail), hard)];
+        win[0] = Math.min(win[0], win[1]);
+        Ntr(tr, win[0]);
+        // dernier plan d'une phase : on vise la frontière (calée sur la musique) de la phase
+        if (jIn === ph.n - 1 && !isLast && ph.endT !== void 0) d = clamp(ph.endT + chapShift - R, win[0], win[1]);
+        let st0 = { ...snapSt },
+          sn = nvzSnap(g, R, clamp(d, win[0], win[1]), win[0], win[1], rule, snapSt, rTr),
+          rpt = (v) => lastDur.length >= runMax && lastDur.slice(-runMax).every((w) => Math.abs(w - v) < 0.08 * v);
+        // la synchro ne doit pas recréer une suite de durées identiques : autre temps musical proche
+        if (rpt(sn.d))
+          for (let [alt, rl] of [[0.62, rule], [1.5, rule], [0.62, "temps"], [1.5, "temps"], [0.45, "temps"], [1.9, "temps"]]) {
+            let st1 = { ...st0 },
+              s2 = nvzSnap(g, R, clamp(d * alt, win[0], win[1]), win[0], win[1], rl, st1, rTr);
+            if (!rpt(s2.d)) {
+              ((sn = s2), Object.assign(snapSt, st1));
+              break;
+            }
+          }
+        let se = Math.max(0.4, Math.min(sn.d, avail));
+        se = Math.round(se * 100) / 100;
+        rep.sync[sn.how] = (rep.sync[sn.how] ?? 0) + 1;
+        // point d'entrée : une phrase n'est pas coupée au milieu
+        let X = 0,
+          le = se * me;
+        if (!x.photo) {
+          X = keepSpeech && V.end - V.start <= le * 1.3 ? V.start : pick?.in !== void 0 ? pick.in : dr(V, le, ctx).in;
+          X = Math.min(Math.max(X, V.start), Math.max(V.start, V.end - le));
+        }
+        let push;
+        if (!x.photo && x.m < 0.4 && rFx() < a.effects.push) {
+          // zooms : jamais plus de deux dans le même sens à la suite
+          let dir = rFx() < 0.5 ? 1 : -1;
+          Math.abs(pushDir + dir) > 2 && (dir = -dir);
+          ((pushDir = Math.sign(pushDir) === dir ? pushDir + dir : dir), (push = dir > 0 ? "in" : "out"));
+        }
+        let kbv;
+        if (x.photo && a.photo.kenBurns) {
+          let c = Math.floor(rFx() * 4) % 4;
+          (c === kb && (c = (c + 1) % 4), (kb = c), (kbv = mr[c]));
+        }
+        let De = !x.photo && !!K?.hasAudio,
+          // sur la musique, une parole trop brève est inaudible : on garde alors la musique seule
+          mt = !i.music || (a.keepOriginalAudio && x.sp >= speechK && se >= 1.6);
+        P.push({
+          kind: x.photo ? "photo" : "video",
+          shotId: V.id,
+          source: K?.path,
+          thumbnail: V.thumbnail,
+          aspect: K && K.height ? K.width / K.height : void 0,
+          orientation: K?.orientation,
+          in: X,
+          out: x.photo ? se : X + le,
+          duration: se,
+          kenBurns: kbv,
+          speed: me < 1 ? me : void 0,
+          push,
+          keepAudio: De && me === 1 && mt && !muted.has(K?.path ?? ""),
+          hasAudio: De,
+          phase: ph.key,
+        });
+        ph.real = (ph.real ?? 0) + se;
+        ((R += se), lastDur.push(se), jIn++, rep.durations.push(se));
+      });
+      stretch > 1.02 && rep.adjust.push(`plans allongés de ${Math.round((stretch - 1) * 100)} % faute de fichiers suffisants`);
+      rep.broken && rep.adjust.push(`${rep.broken} durée(s) modifiée(s) pour casser une répétition`);
+      addTitle("Fin");
+      let plan = {
+        version: 1,
+        style: a.id,
+        title: he,
+        output: i.output ?? ln,
+        look: a.look,
+        effects: { grade: a.effects.grade, grain: a.effects.grain, glow: a.effects.glow, letterbox: a.effects.letterbox, sharpen: a.effects.sharpen },
+        fx: dn(P, a, seed),
+        titleTransition: titleTr,
+        originalAudioVolume: a.originalAudioVolume,
+        music: i.music
+          ? { path: i.music.path, volume: a.music.volume, duckTo: a.music.duckTo, fadeOut: Math.min(4, Math.max(1.5, R * 0.04)) }
+          : void 0,
+        segments: P,
+        totalDuration: R,
+        plannedBy: by,
+        warnings: warn,
+      };
+      nvzEnrich(plan, a, seed, res.map((x) => ({ shot: x.s })), i);
+      nvzPhaseFx(plan, pf, rFx);
+      res.length
+        ? R < u * 0.7 && warn.push(`Peu de matière : le montage dure ${Math.round(R)} s au lieu des ${Math.round(u)} s visées.`)
+        : warn.push("Aucun plan exploitable trouvé dans les fichiers.");
+      i.music && i.music.duration + 0.5 < R && warn.push("La musique est plus courte que le montage : elle sera bouclée.");
+      rep.phases = phases.map((p) => ({ key: p.key, label: p.def.lab, role: p.def.role, plans: p.n, cible: r2(p.T), duree: r2(p.real ?? 0) }));
+      rep.media = res.map((x) => `${map.get(x.file)?.name ?? x.file} @${r2(x.s.start)}s`);
+      rep.target = r2(u);
+      return { plan, rep, phases, feats: res, u, g, nAvail: feats.length };
+    }
+    // ajuste le nombre de plans tant que la durée s'écarte de la cible (3 essais au plus)
+    function nvzBuildFit(e, t, a, i, s, n, sig, pf) {
+      let sc = 1,
+        b = nvzBuild(e, t, a, i, s, n, sig, pf, sc);
+      for (let k = 0; b && k < 3; k++) {
+        let ratio = b.plan.totalDuration / b.u,
+          room = b.feats.length < (b.nAvail ?? 0);
+        if (ratio <= 1.04 && (ratio >= 0.94 || !room)) break;
+        sc *= clamp(0.99 / ratio, 0.6, 1.5);
+        let nb = nvzBuild(e, t, a, i, s, n, sig, pf, sc);
+        if (!nb) break;
+        Math.abs(nb.plan.totalDuration / nb.u - 1) < Math.abs(ratio - 1) && (b = nb);
+      }
+      return b;
+    }
+    // fréquence des effets adaptée aux phases (aucun effet n'est retiré de l'application)
+    function nvzPhaseFx(plan, pf, r) {
+      let hard = ["punch", "whip", "zoom-blur", "spin", "strobe", "rgb", "flash"],
+        lastFlash = -9;
+      plan.segments.forEach((s, k) => {
+        if (s.kind === "title" || !s.fx) return;
+        let def = pf.phases[s.phase];
+        if (!def) return;
+        if (s.fx.entrance) {
+          let calm = def.role === "rest" || (def.role === "close" && !!pf.identity.softMin);
+          (calm && hard.includes(s.fx.entrance) && r() < 0.75) || (def.noFlash && ["flash", "strobe"].includes(s.fx.entrance))
+            ? delete s.fx.entrance
+            : ["flash", "strobe"].includes(s.fx.entrance) && (k - lastFlash < 3 ? delete s.fx.entrance : (lastFlash = k));
+        }
+        def.role === "rest" && s.fx.leak && r() < 0.5 && (delete s.fx.leak, delete s.fx.leakColor);
+      });
+    }
+
+    // ===== 6. Contrôle qualité d'un montage =====
+    function nvzQC(b, pf, a) {
+      let issues = [],
+        add = (code, msg, pen, blocking = !1) => issues.push({ code, msg, pen, blocking }),
+        segs = b.plan.segments,
+        shots = segs.filter((s) => s.kind !== "title"),
+        durs = shots.map((s) => s.duration),
+        T = b.plan.totalDuration,
+        avg = mean(durs),
+        enough = b.feats.length >= 8;
+      if (!shots.length) return { score: 0, issues: [{ code: "vide", msg: "aucun plan", pen: 100, blocking: !0 }] };
+      T > b.u * 1.08 && add("duree", `durée ${r2(T)} s > cible ${r2(b.u)} s`, 15, T > b.u * 1.2);
+      enough && T < b.u * 0.8 && b.feats.length < b.nAvail && add("duree-courte", `durée ${r2(T)} s nettement sous la cible`, 6);
+      let ids = shots.map((s) => s.shotId);
+      new Set(ids).size < ids.length && add("doublon", "un même plan est utilisé deux fois", 30, !0);
+      for (let k = 0; k < shots.length; k++)
+        for (let j = k + 1; j < Math.min(shots.length, k + 6); j++) {
+          let p = shots[k],
+            q = shots[j];
+          p.source === q.source && p.kind === "video" && Math.min(p.out, q.out) - Math.max(p.in, q.in) > 0.3 && add("chevauchement", `plans ${k + 1} et ${j + 1} montrent les mêmes images`, 12);
+        }
+      segs.forEach((s, k) => {
+        let nx = segs[k + 1];
+        s.next && nx && s.next.duration > 0.41 * Math.min(s.duration, nx.duration) && add("transition", `transition trop longue après le plan ${k + 1}`, 10, !0);
+      });
+      let tooShort = shots.filter((s) => s.duration < (s.kind === "photo" ? 0.45 : 0.38)).length;
+      tooShort && add("court", `${tooShort} plan(s) trop court(s)`, 8 * tooShort, tooShort > 2);
+      let speech = shots.filter((s) => s.keepAudio);
+      b.plan.music && speech.filter((s) => s.duration < 1.6).length && add("voix", "des paroles conservées sont coupées trop tôt", 8);
+      // répétitions perceptibles
+      let runs = 0;
+      for (let k = 3; k < durs.length; k++)
+        [1, 2, 3].every((j) => Math.abs(durs[k] - durs[k - j]) < 0.08 * durs[k]) &&
+          ![0, 1, 2, 3].every((j) => pf.phases[shots[k - j].phase]?.role === "peak") &&
+          runs++;
+      runs > 1 && add("repetition-durees", `${runs} séries de 4 plans de même durée`, 3 * runs);
+      let trs = segs.filter((s, k) => s.next && s.kind !== "title" && segs[k + 1]?.kind !== "title").map((s) => s.next.type),
+        tRuns = trs.filter((t, k) => k >= 2 && t === trs[k - 1] && t === trs[k - 2]).length;
+      tRuns && add("repetition-transitions", "même transition trois fois de suite", 4 * tRuns);
+      // identité du style
+      let id = pf.identity,
+        cuts = shots.filter((s, k) => k > 0).length,
+        soft = segs.filter((s, k) => k > 0 && segs[k - 1].next && segs[k - 1].kind !== "title" && s.kind !== "title").length,
+        softShare = cuts ? soft / cuts : 0;
+      id.meanMax && avg > id.meanMax && add("identite", `rythme trop lent pour le style (${r2(avg)} s par plan)`, 15, avg > id.meanMax * 1.4);
+      id.meanMin && avg < id.meanMin && add("identite", `rythme trop rapide pour le style (${r2(avg)} s par plan)`, 15, avg < id.meanMin * 0.7);
+      id.cutMin && 1 - softShare < id.cutMin && add("identite", "trop de transitions pour un montage percutant", 8);
+      id.softMin && softShare < id.softMin && add("identite", "pas assez de transitions douces", 8);
+      id.banned && trs.some((t) => id.banned.includes(t)) && add("identite", "transition agressive dans un style doux", 12);
+      if (id.cvMin && durs.length > 6) {
+        let cv = Math.sqrt(mean(durs.map((v) => (v - avg) ** 2))) / Math.max(0.01, avg);
+        cv < id.cvMin && add("identite", "vitesse de montage trop constante", 8);
+      }
+      if (id.contrast) {
+        let pm = (role) => mean(shots.filter((s) => pf.phases[s.phase]?.role === role).map((s) => s.duration)),
+          pk = pm("peak"),
+          op = pm("open") || pm("build");
+        pk && op && pk > op * 0.8 && enough && add("progression", "le climax n'est pas plus rapide que le début", 8);
+      }
+      id.speechMin && speech.length && mean(speech.map((s) => s.duration)) < id.speechMin && add("voix", "fous rires et dialogues trop courts", 6);
+      // final
+      let last = shots[shots.length - 1];
+      last.duration < Math.min(pf.final[0] * 0.75, last.kind === "photo" ? 99 : (last.out - last.in) / (last.speed || 1)) - 0.05 && add("final", "dernier plan trop bref", 8);
+      let qs = b.feats.map((x) => x.q),
+        lq = b.feats[b.feats.length - 1]?.q ?? 0;
+      lq < quant(qs, 0.35) && add("final", "dernier plan peu qualitatif", 5);
+      let score = Math.max(0, 100 - issues.reduce((t, x) => t + x.pen, 0));
+      return { score, blocking: issues.some((x) => x.blocking), issues };
+    }
+
+    // ===== 7. Orchestration : variante → contrôle → correction → référence =====
+    let nvzLast = null;
+    function nvzRhythmPlan(e, t, a, i, s, n, pf) {
+      let seed = (i.seed ?? Math.floor(Math.random() * 2 ** 31)) >>> 0,
+        sum = (sig) => ({ variante: sig.variant, libelle: sig.variantLabel, diversite: NVZ_DIV[sig.diversity], durees: sig.durProfile, synchro: sig.sync, recit: sig.narr, final: sig.end, transitions: sig.transLevel, mutations: sig.mutations }),
+        refSig = nvzSignature(a.id, seed, { reference: !0 }),
+        ref = nvzBuildFit(e, t, a, i, s, n, refSig, pf);
+      if (!ref) return null;
+      let refQ = nvzQC(ref, pf, a),
+        attempts = [],
+        chosen,
+        chosenSig,
+        chosenQ;
+      for (let k = 0; k < 3; k++) {
+        let sig = nvzSignature(a.id, seed, { attempt: k });
+        if (sig.variant === "ref" && sig.diversity === 0 && k === 0 && sig.durProfile === "regulier") {
+          // signature classique : c'est déjà la référence
+          ((chosen = ref), (chosenSig = refSig), (chosenQ = refQ), attempts.push({ ...sum(sig), score: refQ.score, retenue: !0 }));
+          break;
+        }
+        let b = nvzBuildFit(e, t, a, i, s, n, sig, pf),
+          q = nvzQC(b, pf, a),
+          ok = !q.blocking && q.score >= refQ.score - 5;
+        attempts.push({ ...sum(sig), score: q.score, problemes: q.issues.map((x) => x.msg), retenue: ok });
+        if (ok) {
+          ((chosen = b), (chosenSig = sig), (chosenQ = q));
+          break;
+        }
+      }
+      let fallback = !chosen;
+      fallback && ((chosen = ref), (chosenSig = refSig), (chosenQ = refQ));
+      let plan = chosen.plan;
+      plan.engine = {
+        moteur: "rythmique-1",
+        seed,
+        style: a.id,
+        variante: chosenSig.variant,
+        diversite: NVZ_DIV[chosenSig.diversity],
+        synchro: chosenSig.sync,
+        recit: chosenSig.narr,
+        secours: fallback,
+        score: chosenQ.score,
+      };
+      nvzLast = {
+        seed,
+        style: a.id,
+        plannedBy: s,
+        signature: sum(chosenSig),
+        reference: { score: refQ.score, problemes: refQ.issues.map((x) => x.msg) },
+        tentatives: attempts,
+        secoursReference: fallback,
+        score: chosenQ.score,
+        problemes: chosenQ.issues.map((x) => x.msg),
+        phases: chosen.rep.phases,
+        durees: chosen.rep.durations,
+        synchroCoupes: chosen.rep.sync,
+        musique: i.music
+          ? { bpm: i.music.bpm, fiable: !!i.music.reliable, accents: i.music.accents?.length ?? 0, drops: i.music.drops ?? [], ruptures: i.music.breaks ?? [], silences: i.music.silences?.length ?? 0 }
+          : "aucune",
+        medias: chosen.rep.media,
+        ajustements: chosen.rep.adjust,
+        cible: chosen.rep.target,
+        duree: r2(plan.totalDuration),
+      };
+      try {
+        console.groupCollapsed(`NVZ moteur rythmique · ${a.name} · variante ${chosenSig.variant} · graine ${seed}${fallback ? " · RÉFÉRENCE (secours)" : ""}`);
+        console.log(nvzLast);
+        console.groupEnd();
+      } catch {}
+      return plan;
+    }
+    // aiguillage : les 4 styles rythmés passent par le nouveau moteur, les autres par le moteur classique
+    let nvzXrClassic = xr;
+    xr = function (e, t, a, i, s, n) {
+      let pf = NVZ_RHYTHM[a?.id];
+      if (pf && !i?.classic)
+        try {
+          let p = nvzRhythmPlan(e, t, a, i, s, n, pf);
+          if (p) return p;
+        } catch (err) {
+          console.warn("NVZ : moteur rythmique indisponible, moteur classique utilisé", err);
+        }
+      return nvzXrClassic(e, t, a, i, s, n);
+    };
+    // Gemini : même structure rythmique ; l'IA propose les plans et leur ordre, le moteur garde la main sur le rythme
+    let nvzXnClassic = xn;
+    xn = function (e, t, a, i) {
+      let pf = NVZ_RHYTHM[t?.id];
+      if (!pf) return nvzXnClassic(e, t, a, i);
+      let sig = nvzSignature(t.id, a.seed ?? 0) ?? {},
+        tot = sig.seq.reduce((x, [, w]) => x + w, 0),
+        defs = sig.seq.map(([k]) => pf.phases[k]),
+        lo = Math.min(...defs.map((d) => d.d[0])),
+        hi = Math.max(...defs.map((d) => d.d[1])),
+        ideal = sig.seq.reduce((x, [k, w]) => x + (w / tot) * ((pf.phases[k].d[0] + pf.phases[k].d[1]) / 2), 0),
+        plan = sig.seq.map(([k, w]) => `${pf.phases[k].lab} (~${Math.round((100 * w) / tot)} %)`).join(" → ");
+      return nvzXnClassic(
+        e,
+        {
+          ...t,
+          clip: { min: r2(lo), ideal: r2(ideal), max: r2(hi) },
+          geminiGuidance: `${t.geminiGuidance} ${pf.gemini} Structure rythmique de ce montage : ${plan}. Le moteur calcule lui-même les durées, la synchronisation musicale et les transitions : concentre-toi sur le choix des meilleurs plans et sur leur ordre narratif.`,
+        },
+        a,
+        i,
+      );
+    };
+    // graine : une par génération ; l'historique local évite de reprendre la même structure
+    let HKEY = "nvz-video-editor.rythme",
+      hist = () => {
+        try {
+          return JSON.parse(localStorage.getItem(HKEY) || "[]") || [];
+        } catch {
+          return [];
+        }
+      },
+      forcedSeed = () => {
+        let m = /[?&]graine=(\d+)/.exec(location.search);
+        if (m) return Number(m[1]) >>> 0;
+        try {
+          let v = localStorage.getItem("nvz-video-editor.graine");
+          if (v) return (localStorage.removeItem("nvz-video-editor.graine"), Number(v) >>> 0);
+        } catch {}
+      };
+    function nvzNewSeed(styleId) {
+      let f = forcedSeed();
+      if (f !== void 0) return f;
+      let rnd = () => {
+          try {
+            return crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
+          } catch {
+            return Math.floor(Math.random() * 2 ** 31);
+          }
+        },
+        recent = hist().filter((h) => h.style === styleId).slice(-3),
+        s = rnd();
+      if (!NVZ_RHYTHM[styleId]) return s;
+      for (let k = 0; k < 12; k++) {
+        let sig = nvzSignature(styleId, s),
+          same = recent.slice(-2).some((h) => h.variant === sig.variant) || recent.some((h) => h.variant === sig.variant && h.sync === sig.sync && h.narr === sig.narr);
+        if (!same) break;
+        s = rnd();
+      }
+      return s;
+    }
+    let nvzQsClassic = Qs;
+    Qs = async function (e) {
+      let seed = e.seed ?? nvzNewSeed(e.styleId),
+        res = await nvzQsClassic({ ...e, seed });
+      try {
+        let en = res?.plan?.engine;
+        if (en) {
+          let h = hist();
+          h.push({ style: en.style, variant: en.variante, sync: en.synchro, narr: en.recit, t: Date.now() });
+          localStorage.setItem(HKEY, JSON.stringify(h.slice(-12)));
+        }
+      } catch {}
+      return res;
+    };
+    // outils de diagnostic (console) : nvzEngine.dernier, nvzEngine.graine(123)…
+    window.nvzEngine = {
+      get dernier() {
+        return nvzLast;
+      },
+      historique: hist,
+      graine: (n) => {
+        try {
+          localStorage.setItem("nvz-video-editor.graine", String(n >>> 0));
+        } catch {}
+        return `La prochaine génération utilisera la graine ${n >>> 0}.`;
+      },
+      signature: (styleId, seed, o) => nvzSignature(styleId, seed >>> 0, o),
+      profils: NVZ_RHYTHM,
+      planifier: (analysis, styleId, opts = {}) => vr(analysis, tn(styleId), opts),
+      analyserMusique: (x, sr) => {
+        let { bpm, beats } = pr(x, sr);
+        return { bpm, beats, ...nvzAnalyzeMusic(x, sr, beats, bpm) };
+      },
+      // essai du parcours Gemini sans réseau : « reponse » imite la réponse de l'IA ({ titre, plans: [{ id: "p1", duree }] })
+      planifierIA: (analysis, styleId, opts = {}, reponse = {}) =>
+        xn(analysis, tn(styleId), opts, {
+          apiKey: "essai",
+          fetchImpl: async () => ({ ok: !0, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reponse) }] } }] }) }),
+        }),
+    };
+  }
 /Android/i.test(navigator.userAgent) && (document.getElementById("share-hint").hidden = !1);
 yo().then(() => {
   nvzMusicButtons();

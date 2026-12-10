@@ -234,3 +234,13 @@ body {
 .nvz-dur input { flex: 1; min-width: 0; }
 .nvz-font-pv { font-size: 20px; line-height: 1.3; color: var(--text); overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .nvz-font-pv { display: block; text-align: center; padding: 14px 0; }
+.nvz-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12.5px; position: relative; }
+.nvz-field > .q-btn { position: absolute; top: -5px; right: 0; }
+.nvz-colors, .nvz-looks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg .nvz-colors button.nvz-sw { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); padding: 0; cursor: pointer; }
+.seg .nvz-colors button.nvz-auto { width: auto; border-radius: 99px; padding: 0 10px; background: var(--panel); color: var(--text); font-size: 12px; }
+.seg .nvz-colors button[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: 1px; }
+.seg .nvz-colors input[type='color'] { width: 44px; height: 34px; padding: 0; border: 0; background: none; }
+.nvz-looks button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.nvz-b { font-weight: 800; }
+.nvz-i { font-style: italic; }

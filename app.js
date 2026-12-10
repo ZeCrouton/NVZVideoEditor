@@ -880,8 +880,10 @@ var nvzFonts = {
 };
 var nvzTextPos = { bottom: "En bas", middle: "Au milieu", top: "En haut" };
 var nvzFontNames = Object.fromEntries(Object.entries(nvzFonts).map(([k, v]) => [k, v[0]]));
-var nvzFontsReady = Promise.all(Object.entries(nvzFonts).filter(([, v]) => v[1]).map(([k, v]) => {
-  let f = new FontFace("nvz-" + k, `url(fonts/${v[1]})`, { weight: "100 900" });
+var nvzFaces = [["anton", "anton.ttf", "400"], ["montserrat", "montserrat.ttf", "100 900"], ["bitter", "bitter.ttf", "100 900"], ["chorus", "chorus.otf", "400"],
+  ["cardo", "cardo-regular.ttf", "400"], ["cardo", "cardo.ttf", "700"], ["comic", "comic-regular.ttf", "400"], ["comic", "comic.ttf", "700"], ["anonymous", "anonymous-regular.ttf", "400"], ["anonymous", "anonymous.ttf", "700"]];
+var nvzFontsReady = Promise.all(nvzFaces.map(([k, file, weight]) => {
+  let f = new FontFace("nvz-" + k, `url(fonts/${file})`, { weight });
   document.fonts.add(f);
   return f.load().catch(e => console.warn("NVZ : police non chargée", k, e));
 }));
@@ -934,18 +936,29 @@ var nvzSizeK = 1;
   Ge = function (e, t, a, i, s, n) { return G0(e, t, a, Math.round(i * nvzSizeK), wide(e, s), n); };
   nvzFit = function (r, T, wt, size, maxW, fam, sp) { return F0(r, T, wt, size * nvzSizeK, wide(r, maxW), fam, sp); };
 }
+// Applique couleur, gras et italique à tout texte dessiné pendant fn (les décors ne changent pas).
+function nvzStyled(ctx, seg, fn) {
+  if (!seg.color && !seg.italic && seg.bold === void 0) return fn();
+  let d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+  Object.defineProperty(ctx, "font", { configurable: !0, get: () => d.get.call(ctx), set: v => {
+    seg.bold === !1 && (v = v.replace(/\b[5-9]00\b/, "400")), seg.italic && !/italic/.test(v) && (v = "italic " + v), d.set.call(ctx, v);
+  } });
+  if (seg.color) for (let [name, prop] of [["fillText", "fillStyle"], ["strokeText", "strokeStyle"]])
+    ctx[name] = function (...a) { let old = this[prop]; this[prop] = seg.color, CanvasRenderingContext2D.prototype[name].apply(this, a), this[prop] = old; };
+  try { return fn(); } finally { delete ctx.font, delete ctx.fillText, delete ctx.strokeText; }
+}
 // Écran titre (ou carton de fin) : écriture, taille, effets et inclinaison choisis.
 function nvzTitleDraw(seg, ctx, w, h, t, opts) {
   let base = ti;
   ti = nvzFontStack(seg.font), nvzSizeK = seg.size || 1;
   try {
     let o = { ...opts, font: seg.font }, draw = seg.outro ? nvzOutro : ni, tilt = (seg.tilt || 0) * Math.PI / 180, custom = seg.fxIn || seg.fxOut;
-    if (!custom && !tilt) return draw(ctx, w, h, t, o);
+    if (!custom && !tilt) return nvzStyled(ctx, seg, () => draw(ctx, w, h, t, o));
     let dur = o.dur ?? 2.5, ph = custom ? nvzPhase(t, (o.tin || 0) * .5, dur - (o.tout || 0) * .5, seg.fxIn || "fade", seg.fxOut || "fade") : { kind: "none", q: 0 };
     ctx.save(), Qe(ctx, w, h, t, o, seg.outro ? .65 : .6), ctx.restore();
     if (seg.outro === "theend") { let bh = h * .11 * nvzClamp(t / .8); ctx.fillStyle = "#000", ctx.fillRect(0, 0, w, bh), ctx.fillRect(0, h - bh, w, bh); }
     ctx.save(), ctx.translate(w / 2, h / 2), ctx.rotate(tilt), ctx.translate(-w / 2, -h / 2), nvzApplyFx(ctx, w, h, ph.kind, ph.q, ph.out, h / 2);
-    if (custom && !seg.outro) {
+    if (custom && !seg.outro) nvzStyled(ctx, seg, () => {
       let lines = String(o.text ?? "").split("\n").slice(0, 3), size = h * (lines.length > 1 ? .11 : .14) * (seg.font === "chorus" ? 1.2 : 1) * nvzSizeK, maxW = w * (nvzSizeK > 1 ? .94 : .84);
       ctx.font = `800 ${Math.round(size)}px ${ti}`;
       let mw = Math.max(...lines.map(l => ctx.measureText(l).width), 1);
@@ -954,13 +967,13 @@ function nvzTitleDraw(seg, ctx, w, h, t, opts) {
       ctx.textBaseline = "middle", ctx.fillStyle = "#FFFFFF", ctx.shadowColor = "rgba(0,0,0,.45)", ctx.shadowBlur = size * .2;
       nvzDrawLines(ctx, w, lines, y, lh, ph);
       ctx.fillStyle = o.accent, ctx.fillRect(w * .38, y + lh * lines.length + size * .2, w * .24, Math.max(3, h * .006));
-    } else {
+    }); else {
       // l'animation d'origine est dessinée sur un calque, puis inclinée ou déplacée
       let c = nvzLayer ?? (nvzLayer = document.createElement("canvas"));
       (c.width !== w || c.height !== h) && (c.width = w, c.height = h);
       let x = c.getContext("2d");
       x.clearRect(0, 0, w, h), nvzNoBg = !0;
-      try { draw(x, w, h, t, o); } finally { nvzNoBg = !1; }
+      try { nvzStyled(x, seg, () => draw(x, w, h, t, o)); } finally { nvzNoBg = !1; }
       ctx.drawImage(c, 0, 0);
     }
     ctx.restore();
@@ -981,12 +994,14 @@ function nvzTextRoom(segs, i) {
   // « plans » : nombre de plans traversés pour une durée donnée
   return { inT, own, max: round(last - inT), plans: d => starts.filter(x => x < inT + d - .05).length };
 }
+var nvzIsDark = c => { if (!c) return !1; let n = parseInt(c.slice(1), 16); return .3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255) < 90; };
 function nvzTextDraw(r, W, H, it, t) {
   let ph = nvzPhase(t, it.from, it.to, it.in || "fade", it.out || "fade");
   let lines = it.text.split("\n").slice(0, 3), size = H * (it.font === "chorus" ? .086 : .07) * (it.size || 1), maxW = W * ((it.size || 1) > 1 ? .94 : .88);
-  r.save(), r.font = `700 ${Math.round(size)}px ${nvzFontStack(it.font)}`;
+  let face = () => `${it.italic ? "italic " : ""}${it.bold === !1 ? 400 : 700} ${Math.round(size)}px ${nvzFontStack(it.font)}`;
+  r.save(), r.font = face();
   let mw = Math.max(...lines.map(l => r.measureText(l).width), 1);
-  mw > maxW && (size = size * maxW / mw, r.font = `700 ${Math.round(size)}px ${nvzFontStack(it.font)}`);
+  mw > maxW && (size = size * maxW / mw, r.font = face());
   let tilt = (it.tilt || 0) * Math.PI / 180, lh = size * 1.22, block = lh * lines.length,
     // un texte incliné prend plus de hauteur : on l'écarte du bord
     edge = H * (it.bar + .07) + Math.abs(Math.sin(tilt)) * Math.min(mw, maxW) / 2,
@@ -994,7 +1009,7 @@ function nvzTextDraw(r, W, H, it, t) {
   nvzApplyFx(r, W, H, ph.kind, ph.q, ph.out, cy);
   r.translate(W / 2, cy), r.rotate(tilt), r.translate(-W / 2, -cy);
   r.textBaseline = "middle", r.lineJoin = "round",
-    r.strokeStyle = "rgba(0,0,0,.55)", r.lineWidth = Math.max(2, size * .1), r.fillStyle = "#FFFFFF", r.shadowColor = "rgba(0,0,0,.5)", r.shadowBlur = size * .25;
+    r.strokeStyle = nvzIsDark(it.color) ? "rgba(255,255,255,.75)" : "rgba(0,0,0,.55)", r.lineWidth = Math.max(2, size * .1), r.fillStyle = it.color || "#FFFFFF", r.shadowColor = "rgba(0,0,0,.5)", r.shadowBlur = size * .25;
   nvzDrawLines(r, W, lines, y, lh, ph, !0);
   r.restore();
 }
@@ -1007,7 +1022,7 @@ function nvzTextDraw(r, W, H, it, t) {
       let o = s.overlay;
       if (s.kind === "title" || !o?.text?.trim()) return;
       let room = nvzTextRoom(segs, i), from = m.starts[i] + room.inT;
-      m.nvzTx.push({ text: o.text.trim(), font: o.font, pos: o.pos, in: o.in, out: o.out, tilt: o.tilt, from, to: from + Math.min(o.dur ?? room.own, room.max), size: o.size, bar: h.effects?.letterbox ? .128 : 0 });
+      m.nvzTx.push({ text: o.text.trim(), font: o.font, pos: o.pos, in: o.in, out: o.out, tilt: o.tilt, from, to: from + Math.min(o.dur ?? Math.max(room.own, 2.5), room.max), size: o.size, color: o.color, bold: o.bold, italic: o.italic, bar: h.effects?.letterbox ? .128 : 0 });
     });
     return m;
   };
@@ -1041,9 +1056,30 @@ function nvzSizePick(val, pick, on) {
   size(val);
   return $("label", {}, "Taille du texte", $("span", { class: "nvz-dur" }, $("input", { type: "range", min: .5, max: 2, step: .05, value: val, oninput: e => { let v = Number(e.target.value); out.textContent = `${Math.round(v * 100)} %`, size(v), on(v); } }), out));
 }
+var nvzColors = [["#FFFFFF", "Blanc"], ["#111111", "Noir"], ["#FFD400", "Jaune"], ["#FF8A3D", "Orange"], ["#FF3B30", "Rouge"], ["#FF5FA2", "Rose"], ["#B06CFF", "Violet"], ["#3DA5FF", "Bleu"], ["#38D67A", "Vert"]];
+// Couleur, gras et italique, avec effet immédiat sur l'aperçu.
+function nvzLookPick(obj, pick, auto) {
+  let pv = pick.el.querySelector(".nvz-font-pv"), row = $("div", { class: "nvz-colors" }), custom = $("input", { type: "color", value: obj.color || "#FFFFFF", "aria-label": "Autre couleur" }), btns = [];
+  let paint = () => {
+    pv.style.color = obj.color || "", pv.style.fontWeight = obj.bold === !1 ? 400 : 700, pv.style.fontStyle = obj.italic ? "italic" : "normal", pv.style.background = nvzIsDark(obj.color) ? "#ddd" : "";
+    for (let [b, on] of btns) b.setAttribute("aria-pressed", String(on()));
+  };
+  let set = c => { c ? obj.color = c : delete obj.color, paint(), pt(); };
+  let sw = (value, name, bg) => { let b = $("button", { type: "button", class: bg ? "nvz-sw" : "nvz-sw nvz-auto", title: name, "aria-label": name, onclick: () => set(value) }, bg ? "" : "Auto"); bg && (b.style.background = bg), btns.push([b, () => (obj.color || "") === value]), row.append(b); };
+  auto && sw("", "Couleurs automatiques");
+  // pour un texte à l'écran, le blanc est la couleur par défaut
+  for (let [c, name] of nvzColors) sw(!auto && c === "#FFFFFF" ? "" : c, name, c);
+  custom.addEventListener("input", () => set(custom.value.toUpperCase())), row.append(custom);
+  let toggle = (label, cls, on, flip) => { let b = $("button", { type: "button", class: "btn small " + cls, onclick: () => { flip(), paint(), pt(); } }, label); btns.push([b, on]); return b; };
+  let looks = $("div", { class: "nvz-looks" },
+    toggle("Gras", "nvz-b", () => obj.bold !== !1, () => { obj.bold = obj.bold === !1; }),
+    toggle("Italique", "nvz-i", () => !!obj.italic, () => { obj.italic = !obj.italic; }));
+  paint();
+  return [$("div", { class: "nvz-field" }, "Couleur du texte", row), $("div", { class: "nvz-field" }, "Gras et italique", looks)];
+}
 var nvzTextOpen = new WeakSet;
 function nvzTextEditor(seg, i, segs) {
-  let o = seg.overlay, room = nvzTextRoom(segs, i), dur = Math.min(o.dur ?? room.own, room.max),
+  let o = seg.overlay, room = nvzTextRoom(segs, i), dur = Math.min(o.dur ?? Math.max(room.own, 2.5), room.max),
     label = d => { let n = room.plans(d); return `${d.toFixed(1)} s${n > 1 ? ` · ${n} plans` : ""}`; }, val = $("span", { class: "dur-val" }, label(dur));
   let pick = nvzFontPick(o.font, () => o.text, k => { o.font = k, pt(); });
   let tx = $("textarea", { rows: 2, value: o.text ?? "", placeholder: "Ton texte (Entrée = nouvelle ligne)", oninput: e => { let l = e.target.value.split("\n"); l.length > 3 && (e.target.value = l.slice(0, 3).join("\n")), o.text = e.target.value, pick.refresh(), pt(); } });
@@ -1051,6 +1087,7 @@ function nvzTextEditor(seg, i, segs) {
   return $("div", { class: "nvz-text" },
     $("label", {}, "Texte à l’écran", tx),
     pick.el,
+    ...nvzLookPick(o, pick, !1),
     nvzSizePick(o.size || 1, pick, v => { o.size = v, pt(); }),
     nvzSel("Effet d’entrée", nvzInNames, o.in || "fade", v => { o.in = v, pt(); }),
     nvzSel("Effet de sortie", nvzOutNames, o.out || "fade", v => { o.out = v, pt(); }),
@@ -1075,6 +1112,7 @@ function nvzAddTitle(at) {
       if (s.kind === "title") {
         let area = info.querySelector("textarea"), pick = nvzFontPick(s.font, () => s.text, k => { s.font = k, pt(); });
         area?.addEventListener("input", pick.refresh), info.append(pick.el,
+          ...nvzLookPick(s, pick, !0),
           nvzSizePick(s.size || 1, pick, v => { s.size = v, pt(); }),
           nvzSel("Effet d’entrée", { "": "Automatique", ...nvzInNames }, s.fxIn ?? "", v => { s.fxIn = v, pt(); }),
           nvzSel("Effet de sortie", { "": "Automatique", ...nvzOutNames }, s.fxOut ?? "", v => { s.fxOut = v, pt(); }),
@@ -1087,6 +1125,47 @@ function nvzAddTitle(at) {
       li.append(bar);
     });
   };
+}
+// ---------- I. Styles Dynamique, Love, Fête et Entre amis ----------
+{
+  let add = (base, def) => {
+    let from = Pa.find(s => s.id === base);
+    Pa.push({ ...from, ...def, photo: { ...from.photo, ...def.photo }, transitions: { ...from.transitions, ...def.transitions }, effects: { ...from.effects, ...def.effects }, music: { ...from.music, ...def.music }, look: { ...from.look, ...def.look }, titles: { ...from.titles, ...def.titles }, fx: { ...from.fx, ...def.fx } });
+  };
+  add("vacances", { id: "dynamique", name: "Dynamique", icon: "⚡", description: "Rythme soutenu, mouvements vifs et coupes calées sur la musique.", targetDuration: 90,
+    clip: { min: .8, ideal: 1.5, max: 2.8 }, photo: { duration: 1.3 }, beatSync: !0, beatsPerClip: [2, 4], order: "chronological", preferMotion: .75, preferSpeech: .05, originalAudioVolume: .2,
+    transitions: { base: "cut", every: 3, palette: ["zoomin", "smoothleft", "smoothright", "smoothup", "hblur", "slideup", "zoomout", "stretch"], duration: .22, chapter: "fadewhite", chapterDuration: .3 },
+    effects: { grade: "punchy", glow: 0, sharpen: !0, push: .3, slowmo: { speed: .6, max: 1 } }, music: { volume: 1, duckTo: .3 }, look: { saturation: 1.18, contrast: 1.12 }, titles: { chapters: !1, duration: 1.4 },
+    geminiGuidance: "Montage vif et enjoué : privilégie le mouvement, les gestes et les réactions. Plans courts, enchaînés sur le rythme, sans temps mort. Termine sur un moment fort.",
+    fx: { entrances: ["punch", "whip", "zoom-blur", "spin", "flash", "pull"], entranceRate: .8, leakRate: .2, leakColors: ["#FFFFFF", "#4DE8FF", "#FFD400"], accents: ["#FFD400", "#4DE8FF", "#FF6F61"] } });
+  add("mariage", { id: "love", name: "Love", icon: "❤️", description: "Romantique : fondus doux, lumière chaude, cœurs et pétales.", targetDuration: 180,
+    clip: { min: 2.5, ideal: 4.2, max: 7 }, photo: { duration: 4 }, originalAudioVolume: .5, preferSpeech: .4, preferMotion: .05,
+    transitions: { base: "dissolve", every: 5, palette: ["dissolve", "fade", "fadewhite", "circleopen", "radial"], duration: 1, chapter: "fadewhite", chapterDuration: 1 },
+    effects: { grade: "silky", grain: .1, glow: .35, letterbox: !1 }, music: { volume: .7, duckTo: .2 }, look: { saturation: 1, brightness: .025 }, titles: { chapters: !1, duration: 3 },
+    geminiGuidance: "Histoire romantique : privilégie les regards, les sourires, les mains, les gestes tendres et les deux personnes ensemble. Rythme lent, plans longs. Termine sur le plus beau moment du couple.",
+    fx: { entrances: ["pull", "blur-pop", "flash"], entranceRate: .3, leakRate: .6, leakColors: ["#FF8FAB", "#FFC8DD", "#FFD9A0"], accents: ["#FF5C8A", "#FF9EBB", "#F3D1DC"] } });
+  add("sport", { id: "fete", name: "Fête", icon: "🎉", description: "Ambiance de soirée : couleurs vives, confettis, flashs et rythme.", targetDuration: 120,
+    clip: { min: .9, ideal: 1.8, max: 3.4 }, photo: { duration: 1.5 }, order: "chronological", preferMotion: .6, preferSpeech: .15, originalAudioVolume: .3,
+    transitions: { base: "cut", every: 3, palette: ["fadewhite", "zoomin", "circleopen", "rotate", "glare", "pixelize", "smoothup"], duration: .25, chapter: "fadewhite", chapterDuration: .3 },
+    effects: { grade: "bubble", glow: .2, sharpen: !1, push: .25, slowmo: { speed: .6, max: 2 } }, look: { saturation: 1.3, contrast: 1.1, vignette: !1 }, titles: { chapters: !1, duration: 1.8 },
+    geminiGuidance: "Soirée de fête : danse, rires, toasts, gâteau, groupes et moments de folie. Commence par l'arrivée ou les préparatifs, fais monter l'ambiance et termine sur le bouquet final.",
+    fx: { entrances: ["punch", "flash", "spin", "drop", "swing", "strobe", "rgb"], entranceRate: .75, leakRate: .45, leakColors: ["#FF3DAE", "#FFD400", "#3DD6FF", "#9B5CFF"], accents: ["#FF3DAE", "#FFD400", "#3DD6FF", "#9B5CFF"] } });
+  add("famille", { id: "entre-amis", name: "Entre amis", icon: "🍻", description: "Complicité et fous rires : les voix restent, le ton est détendu et joyeux.", targetDuration: 180,
+    clip: { min: 1.8, ideal: 3, max: 5.5 }, photo: { duration: 2.6 }, beatSync: !0, beatsPerClip: [4, 8], preferMotion: .35, preferSpeech: .55, originalAudioVolume: .65,
+    transitions: { base: "cut", every: 3, palette: ["smoothleft", "smoothright", "slideleft", "slideup", "circleopen", "diagbr", "rotate"], duration: .4, chapter: "fadeblack", chapterDuration: .6 },
+    effects: { grade: "warm", grain: .12, push: .4, slowmo: { speed: .6, max: 1 } }, music: { volume: .7, duckTo: .2 }, look: { saturation: 1.14, contrast: 1.06 }, titles: { chapters: !0, duration: 2 },
+    geminiGuidance: "Souvenirs entre amis : privilégie les fous rires, les blagues, les défis, les photos de groupe et les imprévus. Garde les phrases drôles assez longtemps pour les entendre. Termine sur le groupe réuni.",
+    fx: { entrances: ["swing", "drop", "whip", "flash", "pull"], entranceRate: .5, leakRate: .35, leakColors: ["#FFB347", "#4FD1C5", "#FF6F91"], accents: ["#FFB347", "#4FD1C5", "#FF6F91", "#FFE066"] } });
+  // habillage propre à chaque nouveau style
+  Object.assign(Na, { dynamique: ["speed", "slash", "bars", "chevrons", "zoomlines", "burst", "framepulse", "shutter"], love: ["hearts", "petals", "bokeh", "sparkle", "rays", "flare"], fete: ["confetti", "burst", "sparkle", "starburst", "starworks", "framepulse", "stamp"], "entre-amis": ["stamp", "halftone", "confetti", "sparkle", "bars", "sweep", "shutter"] });
+  Object.assign(zs, { dynamique: .9, love: .3, fete: .95, "entre-amis": .65 });
+  Object.assign(nvzGradeSets, { dynamique: ["punchy", "punchy", "modern", "ins", "teal-orange"], love: ["silky", "silky", "soft", "hyacinth", "milktea", "sunset"], fete: ["bubble", "bubble", "punchy", "ins", "warm"], "entre-amis": ["warm", "warm", "afternoon", "ins", "film", "sunwarm"] });
+  Object.assign(nvzEffectSets, { dynamique: ["split4", "mirror"], love: ["mirror"], fete: ["split4", "split4", "mirror"], "entre-amis": ["split4", "plastic"] });
+  Object.assign(nvzOutroSets, { dynamique: ["thanks", "text", "classic"], love: ["imgtext-top", "imgtext", "theend", "classic"], fete: ["thanks", "imgtext-left", "classic"], "entre-amis": ["imgtext-left", "imgtext-right", "thanks", "classic"] });
+  Object.assign(nvzSigStyle, { dynamique: [["sprite", "badge"], ["glow", "badge"]], love: [["fade", "ring"], ["type", "mono"]], fete: [["glow", "badge"], ["sprite", "ring"]], "entre-amis": [["sprite", "badge"], ["type", "mono"]] });
+  // musiques proposées en tête pour ces styles
+  let music = { dynamique: ["Énergie", "Funk du dimanche", "Pleins gaz"], love: ["Tendresse", "Valse des mariés", "Lo-fi souvenirs"], fete: ["Funk du dimanche", "Énergie", "Soleil d'été"], "entre-amis": ["Récré", "Lo-fi souvenirs", "Kingston plage", "Soleil d'été"] };
+  for (let [id, names] of Object.entries(music)) for (let tr of pi) names.some(n => tr.name.startsWith(n)) && tr.styles.push(id);
 }
 /* =================== fin du NVZ FX PACK =================== */
 

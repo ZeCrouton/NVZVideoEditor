@@ -7,6 +7,8 @@
     'Effet de sortie': ['La façon dont les mots disparaissent.', 'Ce titre ou ce texte seulement.'],
     'Inclinaison': ['Penche les mots vers la gauche ou la droite. 0° = bien droit.', 'Ce titre ou ce texte seulement.'],
     'Taille du texte': ['Agrandit ou réduit les lettres. Un texte long reste limité à la largeur de l’image.', 'Ce titre ou ce texte seulement.'],
+    'Couleur du texte': ['La couleur des lettres. La dernière case ouvre toutes les couleurs.', 'Ce titre ou ce texte seulement.'],
+    'Gras et italique': ['Épaissit ou penche les lettres. Un bouton coloré est activé.', 'Ce titre ou ce texte seulement.'],
     'Écriture': ['La forme des lettres. Un aperçu s’affiche juste en dessous.', 'Ce titre ou ce texte seulement.'],
     'Texte à l’écran': ['Un texte écrit par-dessus l’image, jusqu’à 3 lignes.', 'Ce plan seulement.'],
     'Emplacement': ['La hauteur à laquelle le texte apparaît.', 'Le texte de ce plan.'],
@@ -77,7 +79,7 @@ h2 > .q-btn { display: inline-block; margin-left: 8px; vertical-align: middle; }
   }
 
   function scan() {
-    for (const host of document.querySelectorAll('label:not(.q-host), h2:not(.q-host)')) {
+    for (const host of document.querySelectorAll('label:not(.q-host), h2:not(.q-host), .nvz-field:not(.q-host)')) {
       const key = nameOf(host);
       if (!H[key]) continue;
       host.classList.add('q-host');

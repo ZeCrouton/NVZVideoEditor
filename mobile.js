@@ -31,6 +31,9 @@
     setupTaps();
     setupKeyboard();
     setupThemeColor();
+    for (const [n, f] of [['icons', setupIcons], ['summaries', setupSummaries], ['render', setupRender], ['arrive', setupArrive], ['haptics', setupHaptics]]) {
+      try { f(); } catch (e) { console.warn('[mobile] ' + n, e); }
+    }
   }
 
   const inResult = () => !$('#view-result').classList.contains('hidden');
@@ -80,9 +83,13 @@
         if (key === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       }
     }
+    let styleTouched = false;
+    document.addEventListener('click', (e) => { if (e.target.closest?.('.style-card')) { styleTouched = true; queueMicrotask(refresh); } }, true);
     function refresh() {
       const off = !inResult() && !hasMontage();
       btns.edit.setAttribute('aria-disabled', String(off));
+      btns.files.classList.toggle('m-done', !!document.querySelector('#view-new .file.on'));
+      btns.style.classList.toggle('m-done', styleTouched && !!$('.style-card.selected'));
       if (Date.now() < lockUntil) return;
       if (inResult()) return setActive('edit');
       const line = innerHeight * 0.45;
@@ -128,6 +135,9 @@
     new MutationObserver(refresh).observe($('#view-result'), { attributes: true, attributeFilter: ['class'] });
     const segs = $('#segments');
     if (segs) new MutationObserver(refresh).observe(segs, { childList: true });
+    const filesCard = $('.t-files');
+    if (filesCard) new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); }); })
+      .observe(filesCard, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     refresh();
   }
 
@@ -334,7 +344,13 @@
       lastCur = cur;
     }
 
+    let dirTimer = 0;
     function select(i) {
+      if (mode === 'plan' && i !== cur && i >= 0 && i < items().length) {
+        card.dataset.mdir = i > cur ? 'next' : 'prev';
+        clearTimeout(dirTimer);
+        dirTimer = setTimeout(() => { delete card.dataset.mdir; }, 320);
+      }
       cur = i;
       apply();
       const li = items()[cur];
@@ -420,6 +436,8 @@
       }
       const hint = t.closest?.('#view-result > .card > p.hint');
       if (hint && hint.parentElement.querySelector('#segments')) hint.classList.toggle('m-open');
+      const fHint = t.closest?.('.t-files > p.hint');
+      if (fHint && !t.closest('a, button')) fHint.classList.toggle('m-open');
     });
   }
 
@@ -443,6 +461,171 @@
     new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
     mq.addEventListener('change', set);
     set();
+  }
+
+  /* ---------------- Icônes au trait à la place des émojis ----------------
+     L'émoji reste dans la page (même texte pour l'appli), il est juste dessiné autrement. */
+  const EMO = { '✨': 'sparkle', '🎨': 'palette', '➕': 'plus', '📁': 'folder', '▶': 'play', '■': 'stop', '🎲': 'dice', '✏': 'pencil',
+    '🏷': 'tag', '🔍': 'search', '▲': 'chevup', '▼': 'chevdown', '↺': 'reset', '🔊': 'vol', '🔇': 'volx' };
+  const EMO_RE = /(✨|🎨|➕|📁|▶|■|🎲|✏|🏷|🔍|▲|▼|↺|🔊|🔇)\uFE0F?/u;
+  const SKIP = 'script, style, textarea, select, option, svg, canvas, .m-emo, .m-nav, .m-plan-bar, input, video';
+  function setupIcons() {
+    const wrapText = (t) => {
+      const txt = t.nodeValue;
+      if (!txt || !EMO_RE.test(txt)) return;
+      const p = t.parentElement;
+      if (!p || p.closest(SKIP)) return;
+      if (txt.trim().replace(EMO_RE, '').trim() === '' && p.childNodes.length === 1) return; // bouton fait d'un seul émoji : géré en CSS
+      const frag = document.createDocumentFragment();
+      let rest = txt, m;
+      while ((m = EMO_RE.exec(rest))) {
+        if (m.index) frag.append(rest.slice(0, m.index));
+        const sp = document.createElement('span');
+        sp.className = 'm-emo';
+        sp.dataset.i = EMO[m[1]];
+        sp.setAttribute('aria-hidden', 'true');
+        sp.textContent = m[0];
+        frag.append(sp);
+        rest = rest.slice(m.index + m[0].length);
+      }
+      if (rest) frag.append(rest);
+      t.replaceWith(frag);
+    };
+    const walk = (root) => {
+      if (root.nodeType === 3) return wrapText(root);
+      if (root.nodeType !== 1 || root.closest?.(SKIP)) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const list = [];
+      while (w.nextNode()) list.push(w.currentNode);
+      list.forEach(wrapText);
+    };
+    walk(document.body);
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.type === 'characterData') wrapText(m.target);
+        else m.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  /* ---------------- Volets repliés : leur contenu en une ligne ---------------- */
+  function setupSummaries() {
+    const val = (sel) => $(sel)?.textContent.trim() || '';
+    const parts = {
+      '.t-files': () => {
+        const all = document.querySelectorAll('#view-new .file').length;
+        const on = document.querySelectorAll('#view-new .file.on').length;
+        return all ? `${on} fichier${on > 1 ? 's' : ''} sur ${all}` : '';
+      },
+      '.t-style': () => val('.style-card.selected .nm'),
+      '.t-options': () => {
+        const m = val('#music-label');
+        const d = $('#duration');
+        return [/^aucune/i.test(m) ? 'Son des vidéos' : m.replace(/\.(mp3|m4a|wav|ogg|aac|flac)$/i, ''), d ? d.options[d.selectedIndex]?.text.replace(/\s*\(.*\)$/, '') : '']
+          .filter(Boolean).join(' · ');
+      },
+    };
+    const spans = {};
+    const update = () => {
+      for (const [sel, f] of Object.entries(parts)) {
+        const head = $(sel + ' .fold-head') || $(sel + ' > h2');
+        if (!head) continue;
+        let sp = spans[sel];
+        if (!sp || !sp.isConnected) {
+          sp = spans[sel] = document.createElement('span');
+          sp.className = 'm-sum';
+          const fold = head.querySelector('.nvz-fold');
+          fold ? fold.before(sp) : head.append(sp);
+        }
+        const t = f();
+        if (sp.textContent !== t) sp.textContent = t;
+      }
+    };
+    let q = 0;
+    const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; update(); }); };
+    const view = $('#view-new');
+    if (view) new MutationObserver((muts) => { if (muts.some((m) => !m.target.closest?.('.m-sum'))) later(); })
+      .observe(view, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('change', later);
+    update();
+  }
+
+  /* ---------------- Rendu : la pellicule du film se remplit ---------------- */
+  function setupRender() {
+    const ov = $('#progress');
+    const card = ov?.querySelector('.progress-card');
+    const pct = $('#progress-pct');
+    if (!ov || !card || !pct) return;
+    const reel = document.createElement('div');
+    reel.className = 'm-reel';
+    reel.setAttribute('aria-hidden', 'true');
+    card.prepend(reel);
+    const fill = () => {
+      const files = [...document.querySelectorAll('#view-new .file.on')];
+      const n = Math.min(10, files.length || 8);
+      const step = files.length / n;
+      const frames = [];
+      for (let i = 0; i < n; i++) {
+        const f = files[Math.floor(i * step)];
+        const d = document.createElement('div');
+        d.className = 'm-frame';
+        const img = f?.querySelector('.pic img');
+        if (img?.getAttribute('src')) {
+          const im = document.createElement('img');
+          im.src = img.src;
+          im.alt = '';
+          d.append(im);
+        } else d.classList.add(f?.querySelector('.snd') ? 'm-vid' : 'm-ph');
+        frames.push(d);
+      }
+      reel.replaceChildren(...frames);
+    };
+    const show = () => {
+      const p = parseInt(pct.textContent, 10) || 0;
+      const frames = reel.children;
+      const k = Math.round((p / 100) * frames.length);
+      [...frames].forEach((f, i) => f.classList.toggle('m-shown', i < k));
+    };
+    let wasOpen = false;
+    new MutationObserver(() => {
+      const open = !ov.classList.contains('hidden');
+      if (open && !wasOpen) { fill(); show(); }
+      wasOpen = open;
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(show).observe(pct, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ---------------- Arrivée du film : fondu, puis « C'est dans la boîte » ---------------- */
+  function setupArrive() {
+    const v = $('#player');
+    const wrap = v?.closest('.m-player');
+    if (!v || !wrap) return;
+    const badge = document.createElement('div');
+    badge.className = 'm-badge';
+    badge.setAttribute('role', 'status');
+    badge.textContent = 'Coupez ! C’est dans la boîte.';
+    wrap.append(badge);
+    let timer = 0, last = v.getAttribute('src') || '';
+    new MutationObserver(() => {
+      const src = v.getAttribute('src') || '';
+      if (!src || src === last) return;
+      last = src;
+      wrap.classList.remove('m-arrive');
+      void wrap.offsetWidth;
+      wrap.classList.add('m-arrive');
+      badge.classList.add('m-show');
+      clearTimeout(timer);
+      timer = setTimeout(() => { badge.classList.remove('m-show'); wrap.classList.remove('m-arrive'); }, 2600);
+    }).observe(v, { attributes: true, attributeFilter: ['src'] });
+  }
+
+  /* ---------------- Toucher : petite vibration quand on choisit (Android) ---------------- */
+  function setupHaptics() {
+    if (!navigator.vibrate) return;
+    document.addEventListener('click', (e) => {
+      if (!mq.matches) return;
+      if (e.target.closest?.('.style-card, #view-new .file, .m-chip, .m-nav button')) { try { navigator.vibrate(8); } catch {} }
+    }, true);
   }
 
   // Démarrage (en dernier : toutes les fonctions ci-dessus sont prêtes)

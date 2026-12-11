@@ -659,3 +659,328 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   .m-frame, .m-badge, .nvz-fold::before { transition: none !important; }
   .m-player.m-arrive video, .m-planmode .seg.m-cur, #progress .progress-card, .style-card.selected .ic { animation: none !important; }
 }
+
+/* =====================================================================
+   LOOKS DU TÉLÉPHONE : « Affiche de voyage » (par défaut) et « Carte d'embarquement »
+   Habillages posés sur la mise en page Bento du téléphone. mobile.js met
+   body[data-mlook] seulement sur téléphone et seulement avec le thème Bento :
+   l'affichage PC, Bento et Clap ne sont pas touchés.
+   ===================================================================== */
+@font-face { font-family: 'NVZ Poster'; src: url('fonts/anton.ttf') format('truetype'); font-display: swap; }
+
+@media (max-width: 640px) {
+  /* ================= AFFICHE DE VOYAGE =================
+     Une affiche de train pour la Côte : ciel, mer, sable, soleil, gros titre droit. */
+  body[data-mlook='affiche'] {
+    --a-sky: #8ecae6; --a-sea: #1d5e9c; --a-sea-2: #4f8cc4; --a-sand: #f0c987; --a-sun: #f5a524; --a-navy: #13294b;
+    --bg: #ffffff; --bar-bg: var(--a-sky); --panel: #ffffff; --panel-2: #f8f1e2; --line: #eee6d6; --line-2: #e2d8c3;
+    --text: #13294b; --muted: #4f607a; --accent: #f5a524; --accent-2: #1d5e9c; --on-accent: #13294b; --link: #1d5e9c;
+    --danger: #b5432d; --warn: #8a5300;
+    --m-soft: rgba(245, 165, 36, 0.16); --m-ring: rgba(29, 94, 156, 0.45); --m-grad: linear-gradient(#13294b, #13294b);
+    --accent-solid: #13294b; --font: 'NVZ Display', system-ui, sans-serif; --display-m: 'NVZ Poster', Impact, sans-serif;
+    color-scheme: light; background: #fff; background-attachment: scroll; color: var(--text);
+  }
+  html:has(body[data-mlook='affiche']) { background: #fff; color-scheme: light; }
+
+  /* Barre du haut : le ciel de l'affiche */
+  body[data-mlook='affiche'] .topbar { background: var(--a-sky); border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body[data-mlook='affiche'] .brand { color: var(--a-navy); font-family: var(--display-m); font-weight: 400; font-size: 21px; letter-spacing: 0.01em; }
+  body[data-mlook='affiche'] .brand b { color: var(--a-navy); font-family: var(--font); font-weight: 500; font-size: 14px; letter-spacing: 0; opacity: 0.8; }
+  body[data-mlook='affiche'] .logo { background: var(--a-sun); color: var(--a-navy); border-radius: 50%; box-shadow: none; }
+  body[data-mlook='affiche'] #btn-reset, body[data-mlook='affiche'] .icon-btn { background: rgba(255, 255, 255, 0.6); color: var(--a-navy); }
+
+  /* L'aperçu du montage devient l'affiche : ciel, soleil levant, mer, plage */
+  body[data-mlook='affiche'] .card.preview {
+    margin: -12px -12px 4px; padding: 8px 20px 16px; border: 0; border-radius: 0 0 28px 28px; box-shadow: none; color: var(--a-navy);
+    background:
+      radial-gradient(92% 130px at 50% 130px, var(--a-sand) 99.4%, transparent 100%) 0 100% / 100% 92px no-repeat,
+      linear-gradient(var(--a-sea-2), var(--a-sea-2)) 22px calc(100% - 96px) / 52% 2px no-repeat,
+      linear-gradient(var(--a-sea), var(--a-sea)) 0 calc(100% - 74px) / 100% 40px no-repeat,
+      radial-gradient(circle at calc(100% - 52px) calc(100% - 114px), var(--a-sun) 0 60px, transparent 61px),
+      var(--a-sky);
+  }
+  body[data-mlook='affiche'] .pv-head { color: var(--a-navy); font-weight: 600; opacity: 0.85; }
+  body[data-mlook='affiche'] .pv-head #pv-style { color: var(--a-navy); }
+  body[data-mlook='affiche'] .pv-c-title .pv-v {
+    font: 400 42px/1 var(--display-m); letter-spacing: 0.005em; color: var(--a-navy); margin: 4px 0 6px;
+    overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+  body[data-mlook='affiche'] .pv-cells .pv-v { color: var(--a-navy); }
+  body[data-mlook='affiche'] .pv-u { color: var(--a-navy); opacity: 0.8; }
+  body[data-mlook='affiche'] .pv-board { margin-top: 44px; height: 28px; }
+  body[data-mlook='affiche'] .bar-clip { border-radius: 4px; box-shadow: 0 0 0 1.5px #fff; }
+  body[data-mlook='affiche'] .bar-clip:nth-child(4n + 1) { background: var(--a-navy); }
+  body[data-mlook='affiche'] .bar-clip:nth-child(4n + 2) { background: #e0573a; }
+  body[data-mlook='affiche'] .bar-clip:nth-child(4n + 3) { background: #2e8a8a; }
+  body[data-mlook='affiche'] .bar-clip:nth-child(4n + 4) { background: var(--a-sun); }
+  body[data-mlook='affiche'] .pv-playhead { background: var(--a-navy); }
+  body[data-mlook='affiche'] .pv-foot { color: var(--a-navy); font: 600 11px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+
+  /* Volets : papier blanc, numéro en soleil, titres d'affiche */
+  body[data-mlook='affiche'] .card { background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(19, 41, 75, 0.05); }
+  body[data-mlook='affiche'] h2 { font: 400 22px/1.1 var(--display-m); letter-spacing: 0.01em; color: var(--a-navy); }
+  body[data-mlook='affiche'] .num { width: 30px; height: 30px; background: var(--a-sun); color: var(--a-navy); font: 400 16px/1 var(--display-m); }
+  body[data-mlook='affiche'] .nvz-fold, body[data-mlook='affiche'] .card:not(.folded) .nvz-fold { background: var(--panel-2); color: var(--a-navy); }
+  body[data-mlook='affiche'] .hint, body[data-mlook='affiche'] .muted { color: var(--muted); }
+  body[data-mlook='affiche'] .q-btn { background: var(--panel-2); color: var(--a-navy); }
+
+  /* Champs et boutons */
+  body[data-mlook='affiche'] input[type='text'], body[data-mlook='affiche'] input[type='password'], body[data-mlook='affiche'] select,
+  body[data-mlook='affiche'] textarea { background-color: #fff; border: 1px solid var(--line-2); color: var(--text); }
+  body[data-mlook='affiche'] input:focus, body[data-mlook='affiche'] select:focus, body[data-mlook='affiche'] textarea:focus {
+    border-color: var(--a-sea); box-shadow: 0 0 0 3px rgba(29, 94, 156, 0.18);
+  }
+  body[data-mlook='affiche'] .btn:not(.primary):not(#btn-media) { background: var(--panel-2); color: var(--a-navy); }
+  body[data-mlook='affiche'] .btn.primary { background: var(--a-navy); color: #fff; }
+  body[data-mlook='affiche'] .link { color: var(--link); }
+  body[data-mlook='affiche'] input[type='range'], body[data-mlook='affiche'] input[type='checkbox'] { accent-color: var(--a-sea); }
+
+  /* 1. Fichiers */
+  body[data-mlook='affiche'] #btn-media { border: 1.5px dashed rgba(29, 94, 156, 0.45); background: #f3f9fc; color: var(--a-navy); }
+  body[data-mlook='affiche'] #btn-media::before {
+    background: var(--a-sun) center / 19px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2313294b' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E");
+  }
+  body[data-mlook='affiche'] #btn-add { background: transparent; color: var(--link); border: 1px solid var(--line-2); }
+  body[data-mlook='affiche'] .file { border-radius: 6px; border-color: transparent; background: var(--panel-2); }
+  body[data-mlook='affiche'] .file.on { border-color: var(--a-sun); box-shadow: 0 0 0 1px var(--a-sun); }
+  body[data-mlook='affiche'] .file.on .tick { background: var(--a-sun); border-color: var(--a-sun); color: var(--a-navy); }
+  body[data-mlook='affiche'] .file .pic:not(:has(img)) { background: var(--panel-2); }
+  body[data-mlook='affiche'] .file .pic:not(:has(img))::before { background: #b6a77f; }
+
+  /* 2. Style */
+  body[data-mlook='affiche'] .style-card, body[data-mlook='affiche'] .style-card:not(.selected) { background: #fff; border: 1.5px solid var(--line); color: var(--a-navy); }
+  body[data-mlook='affiche'] .style-card .ic { background: var(--panel-2); }
+  body[data-mlook='affiche'] .style-card.selected { background: #fff7e8; border-color: var(--a-sun); box-shadow: 0 0 0 1px var(--a-sun) inset; color: var(--a-navy); }
+  body[data-mlook='affiche'] .style-card.selected .ic { background: var(--a-sun); }
+  body[data-mlook='affiche'] .style-desc { background: var(--panel-2); border-left-color: var(--a-sun); color: var(--a-navy); }
+
+  /* 3. Options */
+  body[data-mlook='affiche'] .t-options .grid > label { color: var(--a-navy); }
+  body[data-mlook='affiche'] .t-options .grid > label:first-child > .row, body[data-mlook='affiche'] .music-row { background: var(--panel-2); border-color: transparent; }
+  body[data-mlook='affiche'] .t-options .grid > label:first-child > .row .btn:not(.primary), body[data-mlook='affiche'] .music-row .btn:not(.primary):not(#btn-media) { background: #fff; }
+
+  /* Bouton principal : bleu nuit, comme le titre de l'affiche */
+  body[data-mlook='affiche'] #btn-create { font: 700 18px/1.15 var(--font); letter-spacing: -0.01em; }
+  body[data-mlook='affiche'] #btn-create:not(:disabled) { background: var(--a-navy); color: #fff; box-shadow: 0 12px 26px -10px rgba(19, 41, 75, 0.55); }
+  body[data-mlook='affiche'] #btn-create:not(:disabled) .arr { color: var(--a-sun); }
+  body[data-mlook='affiche'] #btn-create:disabled { background: #efe8d8; color: #7d7360; box-shadow: none; }
+  body[data-mlook='affiche'] #btn-create:disabled .lbl::after { color: #7d7360; }
+
+  /* Résultat : le film posé comme un tirage sur le ciel */
+  body[data-mlook='affiche'] #view-result > .card:first-child {
+    background: linear-gradient(var(--a-sky) 0 104px, #fff 104px) border-box; border-color: transparent;
+  }
+  body[data-mlook='affiche'] .m-player video { border: 5px solid #fff; border-radius: 10px; box-shadow: 0 14px 28px -14px rgba(19, 41, 75, 0.55); background: #000; }
+  body[data-mlook='affiche'] #view-result #btn-show.btn { background: var(--a-navy); color: #fff; }
+  body[data-mlook='affiche'] #btn-apply { font-family: var(--font); font-weight: 700; letter-spacing: 0; }
+  body[data-mlook='affiche'] .m-badge { background: var(--a-navy); }
+  body[data-mlook='affiche'] .m-badge::before { background: var(--a-sun); }
+  body[data-mlook='affiche'] .warnings { background: #fff4df; color: var(--a-navy); }
+
+  /* Retouches */
+  body[data-mlook='affiche'] #btn-apply:not(:disabled) { background: var(--a-navy); color: #fff; box-shadow: 0 12px 26px -10px rgba(19, 41, 75, 0.55); font-family: var(--font); font-weight: 700; }
+  body[data-mlook='affiche'] #btn-apply:disabled { background: var(--panel-2); color: #8a7f68; }
+  body[data-mlook='affiche'] .seg { background: #fff; border: 1px solid var(--line); }
+  body[data-mlook='affiche'] .seg .thumb.title { color: var(--a-navy); }
+  body[data-mlook='affiche'] .m-planmode .seg.m-cur > .thumb { background: var(--panel-2); }
+  body[data-mlook='affiche'] .m-planmode .seg.m-cur > .thumb.title {
+    font: 400 28px/1 var(--display-m); color: var(--a-navy); letter-spacing: 0.01em;
+    background:
+      linear-gradient(var(--a-sand), var(--a-sand)) 0 100% / 100% 22% no-repeat,
+      linear-gradient(var(--a-sea), var(--a-sea)) 0 78% / 100% 12% no-repeat,
+      var(--a-sky);
+  }
+  body[data-mlook='affiche'] .m-planmode .seg.m-cur > .actions > button { border-radius: 50px; }
+  body[data-mlook='affiche'] .m-planmode .seg.m-cur > .actions > button::after { color: var(--a-navy); }
+  body[data-mlook='affiche'] .m-planmode .seg.m-cur > .actions > [title='Supprimer']::after { color: var(--danger); }
+  body[data-mlook='affiche'] .seg .fx-btn.on { background: var(--a-navy); color: #fff; }
+  body[data-mlook='affiche'] .m-chip { border-radius: 5px; background: var(--panel-2); }
+  body[data-mlook='affiche'] .m-chip.m-on { border-color: var(--a-sun); }
+  body[data-mlook='affiche'] .m-chip.m-title { background: var(--a-sky); color: var(--a-navy); font-family: var(--display-m); font-weight: 400; font-size: 13px; }
+  body[data-mlook='affiche'] .m-count > span { font-family: var(--display-m); font-weight: 400; font-size: 18px; letter-spacing: 0.01em; }
+  body[data-mlook='affiche'] .nvz-hab { background: var(--panel-2); }
+  body[data-mlook='affiche'] .fx-banner { background: #fff4df; border-color: rgba(245, 165, 36, 0.5); }
+  body[data-mlook='affiche'] .fx-banner-ico::before { background: var(--a-sun); }
+  body[data-mlook='affiche'] .meta .m-emo { color: var(--a-sea); }
+
+  /* Barre du bas : trait de soleil sous l'étape en cours */
+  body[data-mlook='affiche'] .m-nav { background: #fff; border-top: 1px solid var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body[data-mlook='affiche'] .m-nav button { color: #7c879a; }
+  body[data-mlook='affiche'] .m-nav button.m-on { color: var(--a-navy); }
+  body[data-mlook='affiche'] .m-nav button.m-on .m-ico { background: transparent; color: var(--a-navy); }
+  body[data-mlook='affiche'] .m-nav button::after { content: ''; width: 18px; height: 3px; border-radius: 2px; background: transparent; }
+  body[data-mlook='affiche'] .m-nav button.m-on::after { background: var(--a-sun); }
+  body[data-mlook='affiche'] .m-nav button.m-done .m-ico::after { box-shadow: 0 0 0 2px #fff; }
+
+  /* Fenêtres, messages, rendu */
+  body[data-mlook='affiche'] .settings-card, body[data-mlook='affiche'] .progress-card, body[data-mlook='affiche'] .nvz-music-card { background: #fff; color: var(--text); }
+  body[data-mlook='affiche'] .toast { background: var(--a-navy); color: #fff; }
+  body[data-mlook='affiche'] #toast .m-emo { color: var(--a-sun); }
+  body[data-mlook='affiche'] #progress.overlay {
+    background:
+      radial-gradient(92% 160px at 50% 160px, var(--a-sand) 99.6%, transparent 100%) 0 100% / 100% 13% no-repeat,
+      linear-gradient(var(--a-sea), var(--a-sea)) 0 100% / 100% 17% no-repeat,
+      radial-gradient(circle at 80% 83%, var(--a-sun) 0 62px, transparent 63px),
+      var(--a-sky);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  body[data-mlook='affiche'] #progress-pct { color: var(--a-navy) !important; font: 400 84px/1 var(--display-m); letter-spacing: 0.01em; }
+  body[data-mlook='affiche'] #progress-msg { color: var(--a-navy); font-weight: 600; }
+  body[data-mlook='affiche'] #progress .bar { background: rgba(255, 255, 255, 0.6); }
+  body[data-mlook='affiche'] #progress-bar { background: var(--a-navy); }
+  body[data-mlook='affiche'] #progress .keep-awake { color: var(--a-navy); }
+  body[data-mlook='affiche'] .m-frame { background: rgba(255, 255, 255, 0.55); border-radius: 4px; }
+  body[data-mlook='affiche'] .m-frame.m-shown { box-shadow: 0 0 0 3px #fff; }
+  body[data-mlook='affiche'] .m-frame.m-ph::before, body[data-mlook='affiche'] .m-frame.m-vid::before { background: var(--a-navy); }
+  body[data-mlook='affiche'] #progress #btn-cancel.btn { background: #fff; color: var(--a-navy); }
+
+  /* ================= CARTE D'EMBARQUEMENT =================
+     Des billets et un tableau des départs : gris clair, encre noire,
+     orange réservé à ce qui a changé. */
+  body[data-mlook='embarquement'] {
+    --e-ink: #121417; --e-orange: #ff8a1f; --e-orange-t: #b85300;
+    --bg: #f1f2f4; --bar-bg: rgba(241, 242, 244, 0.94); --panel: #ffffff; --panel-2: #f4f5f7; --line: #e6e8ec; --line-2: #d6dae0;
+    --text: #121417; --muted: #5d646e; --accent: #121417; --accent-2: #121417; --on-accent: #ffffff; --link: #121417;
+    --danger: #c3362b; --warn: #9a5200;
+    --m-soft: #eceef1; --m-ring: rgba(18, 20, 23, 0.3); --m-grad: linear-gradient(#121417, #121417);
+    --accent-solid: #121417; --font: 'NVZ Display', system-ui, sans-serif; --display-m: 'NVZ Display', system-ui, sans-serif;
+    color-scheme: light; background: var(--bg); background-attachment: scroll; color: var(--text);
+  }
+  html:has(body[data-mlook='embarquement']) { background: #f1f2f4; color-scheme: light; }
+
+  body[data-mlook='embarquement'] .topbar { background: var(--bar-bg); border-bottom: 1px solid var(--line); }
+  body[data-mlook='embarquement'] .brand { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .brand b { color: var(--muted); }
+  body[data-mlook='embarquement'] .logo { background: var(--e-ink); color: #fff; border-radius: 8px; box-shadow: none; }
+  body[data-mlook='embarquement'] #btn-reset, body[data-mlook='embarquement'] .icon-btn { background: #fff; color: var(--e-ink); }
+
+  /* Les volets sont des billets : blanc, et une ligne prédécoupée sous l'en-tête */
+  body[data-mlook='embarquement'] .card { background: #fff; border: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 24px -16px rgba(0, 0, 0, 0.22); }
+  body[data-mlook='embarquement'] .card:not(.folded) > .fold-head { position: relative; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 2px dashed var(--line-2); }
+  body[data-mlook='embarquement'] .card:not(.folded) > .fold-head::before,
+  body[data-mlook='embarquement'] .card:not(.folded) > .fold-head::after,
+  body[data-mlook='embarquement'] .pv-cells::before, body[data-mlook='embarquement'] .pv-cells::after,
+  body[data-mlook='embarquement'] .m-player::before, body[data-mlook='embarquement'] .m-player::after {
+    content: ''; position: absolute; bottom: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); pointer-events: none;
+  }
+  body[data-mlook='embarquement'] .card:not(.folded) > .fold-head::before, body[data-mlook='embarquement'] .pv-cells::before,
+  body[data-mlook='embarquement'] .m-player::before { left: -27px; }
+  body[data-mlook='embarquement'] .card:not(.folded) > .fold-head::after, body[data-mlook='embarquement'] .pv-cells::after,
+  body[data-mlook='embarquement'] .m-player::after { right: -27px; }
+  body[data-mlook='embarquement'] h2 { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .num { width: 28px; height: 28px; border-radius: 7px; background: var(--e-ink); color: #fff; font: 700 14px/1 var(--font); }
+  body[data-mlook='embarquement'] .nvz-fold, body[data-mlook='embarquement'] .card:not(.folded) .nvz-fold { background: var(--panel-2); color: var(--e-ink); }
+  body[data-mlook='embarquement'] .hint, body[data-mlook='embarquement'] .muted { color: var(--muted); }
+  body[data-mlook='embarquement'] .q-btn { background: var(--panel-2); color: var(--e-ink); }
+
+  /* L'aperçu : le billet du film, avec ses cases et un code-barres qui suit le rythme */
+  body[data-mlook='embarquement'] .card.preview { padding: 16px 16px 14px; }
+  body[data-mlook='embarquement'] .pv-head { color: var(--muted); font-weight: 600; }
+  body[data-mlook='embarquement'] .pv-head #pv-style { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .pv-cells { position: relative; padding-bottom: 14px; border-bottom: 2px dashed var(--line-2); }
+  body[data-mlook='embarquement'] .pv-c-title .pv-v { font: 700 30px/1.08 var(--font); letter-spacing: -0.03em; color: var(--e-ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  body[data-mlook='embarquement'] .pv-cells .pv-cell:not(.pv-c-title):not(.pv-c-genre) .pv-k { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; text-transform: none; }
+  body[data-mlook='embarquement'] .pv-cells .pv-v { color: var(--e-ink); font-weight: 700; }
+  body[data-mlook='embarquement'] .pv-board { margin-top: 14px; height: 34px; gap: 3px; }
+  body[data-mlook='embarquement'] .bar-clip { border-radius: 1px; background: var(--e-ink); }
+  body[data-mlook='embarquement'] .bar-clip:nth-child(3n + 2) { background: #4b5058; }
+  body[data-mlook='embarquement'] .bar-clip:nth-child(5n + 3) { background: #8a9099; }
+  body[data-mlook='embarquement'] .pv-playhead { background: var(--e-orange); }
+  body[data-mlook='embarquement'] .pv-foot { color: var(--muted); font: 600 11px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+
+  /* Champs et boutons */
+  body[data-mlook='embarquement'] input[type='text'], body[data-mlook='embarquement'] input[type='password'], body[data-mlook='embarquement'] select,
+  body[data-mlook='embarquement'] textarea { background-color: #fff; border: 1px solid var(--line-2); color: var(--text); }
+  body[data-mlook='embarquement'] input:focus, body[data-mlook='embarquement'] select:focus, body[data-mlook='embarquement'] textarea:focus {
+    border-color: var(--e-ink); box-shadow: 0 0 0 3px rgba(18, 20, 23, 0.12);
+  }
+  body[data-mlook='embarquement'] .btn:not(.primary):not(#btn-media) { background: var(--panel-2); color: var(--e-ink); }
+  body[data-mlook='embarquement'] .btn.primary { background: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] input[type='range'], body[data-mlook='embarquement'] input[type='checkbox'] { accent-color: var(--e-ink); }
+  body[data-mlook='embarquement'] .link { color: var(--e-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 1. Fichiers */
+  body[data-mlook='embarquement'] #btn-media { border: 1.5px dashed #c3c8d0; background: #fff; color: var(--e-ink); }
+  body[data-mlook='embarquement'] #btn-media::before {
+    background: var(--e-ink) center / 18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E");
+  }
+  body[data-mlook='embarquement'] #btn-add { background: transparent; color: var(--e-ink); border: 1px solid var(--line-2); }
+  body[data-mlook='embarquement'] .file { border-radius: 8px; background: var(--panel-2); }
+  body[data-mlook='embarquement'] .file.on { border-color: var(--e-ink); box-shadow: 0 0 0 1px var(--e-ink); }
+  body[data-mlook='embarquement'] .file.on .tick { background: var(--e-ink); border-color: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] .file .pic:not(:has(img)) { background: #e9ebee; }
+  body[data-mlook='embarquement'] .file .pic:not(:has(img))::before { background: #9aa1ab; }
+
+  /* 2. Style : la ligne choisie s'inverse, comme au tableau des départs */
+  body[data-mlook='embarquement'] .style-card, body[data-mlook='embarquement'] .style-card:not(.selected) { background: #fff; border: 1.5px solid var(--line); color: var(--e-ink); }
+  body[data-mlook='embarquement'] .style-card .ic { background: var(--panel-2); }
+  body[data-mlook='embarquement'] .style-card.selected { background: var(--e-ink); border-color: var(--e-ink); color: #fff; box-shadow: none; }
+  body[data-mlook='embarquement'] .style-card.selected .ic { background: rgba(255, 255, 255, 0.14); }
+  body[data-mlook='embarquement'] .style-card.selected::after { background-color: var(--e-orange); }
+  body[data-mlook='embarquement'] .style-desc { background: var(--panel-2); border-left-color: var(--e-ink); color: var(--e-ink); }
+
+  /* 3. Options */
+  body[data-mlook='embarquement'] .t-options .grid > label { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .t-options .grid > label:first-child > .row, body[data-mlook='embarquement'] .music-row { background: var(--panel-2); border-color: transparent; }
+  body[data-mlook='embarquement'] .t-options .grid > label:first-child > .row .btn:not(.primary), body[data-mlook='embarquement'] .music-row .btn:not(.primary):not(#btn-media) { background: #fff; }
+
+  /* Bouton principal : encre noire, flèche orange */
+  body[data-mlook='embarquement'] #btn-create { font-weight: 700; }
+  body[data-mlook='embarquement'] #btn-create:not(:disabled) { background: var(--e-ink); color: #fff; box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.5); }
+  body[data-mlook='embarquement'] #btn-create:not(:disabled) .arr { color: var(--e-orange); }
+  body[data-mlook='embarquement'] #btn-create:disabled { background: #e3e5e9; color: #6f7680; box-shadow: none; }
+  body[data-mlook='embarquement'] #btn-create:disabled .lbl::after { color: #6f7680; }
+
+  /* Résultat : le film en haut du billet, prédécoupe dessous */
+  body[data-mlook='embarquement'] .m-player { padding-bottom: 14px; border-bottom: 2px dashed var(--line-2); }
+  body[data-mlook='embarquement'] #view-result #btn-show.btn { background: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] #progress #btn-cancel.btn { background: #fff; }
+  body[data-mlook='embarquement'] .m-badge { background: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-badge::before { background: var(--e-orange); }
+  body[data-mlook='embarquement'] .warnings { background: #fff3e6; color: var(--e-ink); }
+
+  /* Retouches : tableau des départs, orange pour ce qui attend d'être appliqué */
+  body[data-mlook='embarquement'] #btn-apply:not(:disabled) { background: var(--e-ink); color: #fff; box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.5); }
+  body[data-mlook='embarquement'] #btn-apply:not(:disabled)::after {
+    content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 10px; border-radius: 50%; background: var(--e-orange); vertical-align: 1px;
+  }
+  body[data-mlook='embarquement'] #btn-apply:disabled { background: #e3e5e9; color: #6f7680; }
+  body[data-mlook='embarquement'] .seg { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  body[data-mlook='embarquement'] .seg .name, body[data-mlook='embarquement'] .seg .meta { font-variant-numeric: tabular-nums; }
+  body[data-mlook='embarquement'] .seg .thumb.title { color: #fff; background: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-planmode .seg.m-cur > .thumb { background: #000; }
+  body[data-mlook='embarquement'] .m-planmode .seg.m-cur > .thumb.title { font: 700 22px/1.1 var(--font); color: #fff; background: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-planmode .seg.m-cur > .actions > button::after { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-planmode .seg.m-cur > .actions > [title='Supprimer']::after { color: var(--danger); }
+  body[data-mlook='embarquement'] .seg .fx-btn.on { background: var(--e-orange); color: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-planmode .seg.m-cur > .actions > .fx-btn.on::after { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-chip { border-radius: 6px; background: #e3e5e9; }
+  body[data-mlook='embarquement'] .m-chip.m-on { border-color: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-chip.m-title { background: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] .m-chip .m-n { background: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-count > span { font-weight: 700; }
+  body[data-mlook='embarquement'] .nvz-hab { background: var(--panel-2); }
+  body[data-mlook='embarquement'] .fx-banner { background: #fff3e6; border-color: rgba(255, 138, 31, 0.45); }
+  body[data-mlook='embarquement'] .fx-banner-ico::before { background: var(--e-orange); }
+  body[data-mlook='embarquement'] .meta .m-emo { color: var(--e-orange-t); }
+
+  /* Barre du bas : l'étape en cours en pastille noire */
+  body[data-mlook='embarquement'] .m-nav { background: #fff; border-top: 1px solid var(--line); }
+  body[data-mlook='embarquement'] .m-nav button { color: #7a818b; }
+  body[data-mlook='embarquement'] .m-nav button.m-on { color: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-nav button.m-on .m-ico { background: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] .m-nav button.m-done .m-ico::after { box-shadow: 0 0 0 2px #fff; }
+
+  /* Fenêtres, messages, rendu */
+  body[data-mlook='embarquement'] .settings-card, body[data-mlook='embarquement'] .progress-card, body[data-mlook='embarquement'] .nvz-music-card { background: #fff; color: var(--text); }
+  body[data-mlook='embarquement'] .toast { background: var(--e-ink); color: #fff; }
+  body[data-mlook='embarquement'] #toast .m-emo { color: var(--e-orange); }
+  body[data-mlook='embarquement'] #progress.overlay { background: rgba(241, 242, 244, 0.97); }
+  body[data-mlook='embarquement'] #progress-pct { color: var(--e-ink) !important; }
+  body[data-mlook='embarquement'] #progress .bar { background: #dfe2e6; }
+  body[data-mlook='embarquement'] #progress-bar { background: var(--e-ink); }
+  body[data-mlook='embarquement'] .m-frame { background: #e3e5e9; border-radius: 4px; }
+  body[data-mlook='embarquement'] .m-frame.m-shown { box-shadow: 0 0 0 2px var(--e-ink); }
+  body[data-mlook='embarquement'] .m-frame.m-ph::before, body[data-mlook='embarquement'] .m-frame.m-vid::before { background: #8a9099; }
+}
+/* ===================== FIN DES LOOKS DU TÉLÉPHONE ===================== */

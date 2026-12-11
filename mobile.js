@@ -21,6 +21,11 @@
     small: svg('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>', 2),
   };
 
+  const LOOK_KEY = 'nvz-video-editor.mlook';
+  const LOOKS = [['affiche', 'Affiche de voyage (par défaut)'], ['embarquement', 'Carte d’embarquement']];
+  const LOOK_COLOR = { affiche: '#8ecae6', embarquement: '#f1f2f4' };
+  const isLook = (v) => v === 'affiche' || v === 'embarquement';
+
   let ready = false;
   function init() {
     if (ready || !$('#app')) return;
@@ -456,9 +461,9 @@
     if (!meta) return;
     const set = () => {
       if (document.body.dataset.theme === 'clap') return;
-      meta.setAttribute('content', mq.matches ? '#121216' : '#0a0a0a');
+      meta.setAttribute('content', mq.matches ? (LOOK_COLOR[document.body.dataset.mlook] || '#121216') : '#0a0a0a');
     };
-    new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-mlook'] });
     mq.addEventListener('change', set);
     set();
   }
@@ -628,7 +633,81 @@
     }, true);
   }
 
+  /* ---------------- Looks du téléphone : Affiche de voyage (par défaut) et Carte d'embarquement ----------------
+     Ce sont des habillages posés sur la mise en page Bento (attribut data-mlook, lu par mobile.css).
+     Le réglage de l'appli reste « bento » ou « clap » comme avant : le look choisi est gardé à part,
+     sur cet appareil. Sur PC et tablette, rien ne change (options retirées, attribut enlevé). */
+  function setupLook() {
+    const body = document.body, sel = $('#set-theme'), box = $('#settings');
+    if (!sel || !box) return;
+    const bentoOpt = sel.querySelector('option[value="bento"]');
+    const bentoTxt = bentoOpt ? bentoOpt.textContent : '';
+    const stored = () => {
+      let v = null;
+      try { v = localStorage.getItem(LOOK_KEY); } catch {}
+      return isLook(v) || v === 'bento' ? v : 'affiche';
+    };
+    const isOpen = () => !box.classList.contains('hidden');
+    let preview = null; // look essayé pendant que les réglages sont ouverts
+    let pending = null; // look à garder si l'enregistrement réussit
+
+    const apply = () => {
+      const want = mq.matches && body.dataset.theme === 'bento' ? (preview || stored()) : null;
+      const next = isLook(want) ? want : null;
+      if ((body.dataset.mlook || null) === next) return;
+      if (next) body.dataset.mlook = next; else delete body.dataset.mlook;
+    };
+    const syncOptions = () => {
+      const on = mq.matches;
+      for (const [v, t] of LOOKS) {
+        let o = sel.querySelector(`option[value="${v}"]`);
+        if (on && !o) sel.insertBefore(new Option(t, v), bentoOpt || null);
+        if (!on && o) { if (sel.value === v) sel.value = 'bento'; o.remove(); }
+      }
+      if (bentoOpt) bentoOpt.textContent = on ? 'Bento' : bentoTxt;
+    };
+
+    // Réglages ouverts : montrer le look de ce téléphone. Fermés : garder ou annuler l'essai.
+    new MutationObserver(() => {
+      if (isOpen()) {
+        pending = null; preview = null;
+        if (mq.matches && sel.value === 'bento') sel.value = stored();
+      } else {
+        if (pending && pending !== 'clap') { try { localStorage.setItem(LOOK_KEY, pending); } catch {} }
+        pending = null; preview = null;
+        apply();
+      }
+    }).observe(box, { attributes: true, attributeFilter: ['class'] });
+
+    // Essai en direct quand on change d'apparence (l'appli, elle, passe en « bento » ou « clap »)
+    sel.addEventListener('change', () => {
+      if (!mq.matches) return;
+      preview = sel.value === 'clap' ? null : sel.value;
+      apply();
+      setTimeout(apply, 0); // après le changement de thème fait par l'appli
+    });
+
+    // Enregistrer : l'appli lit « bento » pour les deux looks, le look part dans sa propre clé
+    document.addEventListener('click', (e) => {
+      if (!mq.matches || !e.target.closest) return;
+      if (e.target.closest('#btn-settings-save')) {
+        const v = sel.value;
+        pending = v;
+        if (isLook(v)) {
+          sel.value = 'bento';
+          setTimeout(() => { if (isOpen() && sel.value === 'bento') sel.value = v; }, 0);
+        }
+      } else if (e.target.closest('#btn-settings-cancel')) pending = null;
+    }, true);
+
+    new MutationObserver(apply).observe(body, { attributes: true, attributeFilter: ['data-theme'] });
+    mq.addEventListener('change', () => { syncOptions(); apply(); });
+    syncOptions();
+    apply();
+  }
+
   // Démarrage (en dernier : toutes les fonctions ci-dessus sont prêtes)
+  try { setupLook(); } catch (e) { console.warn('[mobile] look', e); }
   if (mq.matches) init();
   mq.addEventListener('change', (e) => { if (e.matches) init(); });
 })();

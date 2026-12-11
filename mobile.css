@@ -14,6 +14,28 @@
 .m-nav, .m-plan-bar, .m-expand { display: none; }
 .m-player { display: contents; }
 
+/* Plein écran de secours (navigateurs sans plein écran) : la vidéo occupe toute la page.
+   Hors media query : reste actif quand le téléphone pivote en paysage. */
+html.m-noscroll, html.m-noscroll body { overflow: hidden; }
+.m-player.m-full {
+  position: fixed; top: 0; left: 0; width: var(--m-w, 100vw); height: var(--m-h, 100vh); z-index: 2000;
+  display: grid; place-items: center; margin: 0; background: #000; overflow: hidden;
+}
+.m-player.m-full video {
+  width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: contain; border-radius: 0; margin: 0; background: #000;
+}
+.m-player.m-full.m-rot {
+  top: calc(var(--m-h, 100vh) / 2); left: calc(var(--m-w, 100vw) / 2); width: var(--m-h, 100vh); height: var(--m-w, 100vw);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.m-player.m-full .m-expand {
+  display: grid; place-items: center; position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  z-index: 3; width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 10, 14, 0.6); color: #fff; cursor: pointer;
+}
+.m-player.m-full .m-expand svg { width: 22px; height: 22px; }
+.m-player.m-full .m-expand .m-ico-big { display: none; }
+
 @media (max-width: 640px) {
   /* ---------- Palette ---------- */
   [data-theme='bento'] {
@@ -219,8 +241,6 @@
   /* ---------- Résultat : lecteur ---------- */
   .m-player { display: block; position: relative; margin-bottom: 12px; }
   .m-player video { margin-bottom: 0; max-height: 36dvh; border-radius: 14px; }
-  .m-player.m-big { margin: 0 -16px 12px; }
-  .m-player.m-big video { aspect-ratio: auto; max-height: 72dvh; border-radius: 0; }
   .m-expand {
     display: grid; place-items: center; position: absolute; top: 8px; right: 8px; z-index: 2;
     width: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18);
@@ -228,7 +248,7 @@
   }
   .m-expand svg { width: 20px; height: 20px; }
   .m-expand::after { content: ''; position: absolute; inset: -4px; }
-  .m-big .m-expand .m-ico-big, .m-player:not(.m-big) .m-expand .m-ico-small { display: none; }
+  .m-open .m-expand .m-ico-big, .m-player:not(.m-open) .m-expand .m-ico-small { display: none; }
   #player { scroll-margin-top: 70px; }
   #result-info { font-size: 13px; }
   #view-result .card > .row.spread > .row .btn { min-height: 48px; }

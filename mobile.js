@@ -143,17 +143,74 @@
     b.type = 'button';
     b.className = 'm-expand';
     b.innerHTML = `<span class="m-ico-big">${ICONS.big}</span><span class="m-ico-small">${ICONS.small}</span>`;
+    // Plein écran en paysage : le rendu final, comme il sera vu.
+    // 1) Plein écran du navigateur + rotation en paysage (Android, Chrome).
+    // 2) iPhone : plein écran vidéo natif (il suit la rotation du téléphone).
+    // 3) Sinon : la vidéo occupe toute la page, tournée en paysage si le téléphone est tenu droit.
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const isOpen = () => !!fsEl() || wrap.classList.contains('m-full');
     const label = () => {
-      const big = wrap.classList.contains('m-big');
-      b.setAttribute('aria-label', big ? 'Réduire l’aperçu' : 'Agrandir l’aperçu');
-      b.setAttribute('aria-pressed', String(big));
+      const open = isOpen();
+      b.setAttribute('aria-label', open ? 'Quitter le plein écran' : 'Voir en plein écran (paysage)');
+      b.setAttribute('aria-pressed', String(open));
       b.title = b.getAttribute('aria-label');
+      wrap.classList.toggle('m-open', open);
     };
-    b.addEventListener('click', () => {
-      wrap.classList.toggle('m-big');
+    const wantLandscape = () => !v.videoWidth || v.videoWidth >= v.videoHeight; // film vertical : on reste en portrait
+    const lock = () => screen.orientation?.lock?.(wantLandscape() ? 'landscape' : 'portrait').catch(() => {});
+    const unlock = () => { try { screen.orientation?.unlock?.(); } catch {} };
+    const closeFallback = () => {
+      wrap.classList.remove('m-full', 'm-rot');
+      wrap.style.removeProperty('--m-w');
+      wrap.style.removeProperty('--m-h');
+      document.documentElement.classList.remove('m-noscroll');
       label();
-      if (wrap.classList.contains('m-big')) scrollToEl(wrap);
-    });
+    };
+    const fit = () => {
+      // Téléphone tenu droit et film horizontal : on tourne l'image pour qu'elle remplisse l'écran
+      const vv = window.visualViewport;
+      const w = Math.round(vv?.width || innerWidth), h = Math.round(vv?.height || innerHeight);
+      wrap.style.setProperty('--m-w', w + 'px');
+      wrap.style.setProperty('--m-h', h + 'px');
+      wrap.classList.toggle('m-rot', wantLandscape() && h > w);
+    };
+    const openFallback = () => {
+      wrap.classList.add('m-full');
+      document.documentElement.classList.add('m-noscroll');
+      fit();
+      label();
+    };
+    async function open() {
+      const req = v.requestFullscreen || v.webkitRequestFullscreen;
+      if (req) {
+        // Certains navigateurs intégrés laissent la demande sans réponse : on n'attend pas plus d'une seconde.
+        const ok = await Promise.race([
+          Promise.resolve(req.call(v, { navigationUI: 'hide' })).then(() => true, () => false),
+          new Promise((r) => setTimeout(() => r(false), 1000)),
+        ]);
+        if (ok || fsEl()) { lock(); return; }
+      }
+      if (v.webkitEnterFullscreen && v.webkitSupportsFullscreen !== false) {
+        try { v.webkitEnterFullscreen(); return; } catch {}
+      }
+      openFallback();
+    }
+    function close() {
+      if (wrap.classList.contains('m-full')) return closeFallback();
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fsEl() && exit) exit.call(document).catch?.(() => {});
+    }
+    b.addEventListener('click', () => (isOpen() ? close() : open()));
+    const onFs = () => {
+      if (fsEl()) { if (wrap.classList.contains('m-full')) closeFallback(); lock(); } // réponse tardive : vrai plein écran
+      else unlock();
+      label();
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+    addEventListener('resize', () => { if (wrap.classList.contains('m-full')) fit(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && wrap.classList.contains('m-full')) closeFallback(); });
+    v.addEventListener('loadedmetadata', () => { if (wrap.classList.contains('m-full')) fit(); });
     label();
     wrap.append(b);
   }

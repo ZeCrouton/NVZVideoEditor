@@ -293,7 +293,12 @@ body {
 .nvz-font-pv.nvz-tfx-chroma { text-shadow: -2px 0 rgba(255,42,85,.8), 2px 1px rgba(42,232,255,.8); }
 .nvz-font-pv.nvz-tfx-glitch { animation: nvzGlitch .9s steps(2) infinite; text-shadow: -2px 0 rgba(255,42,85,.7), 2px 0 rgba(42,232,255,.7); }
 .nvz-font-pv.nvz-tfx-pulse { display: inline-block; animation: nvzPulse .8s ease-in-out infinite; }
-.nvz-font-pv.nvz-tfx-float, .nvz-font-pv.nvz-tfx-wave, .nvz-font-pv.nvz-tfx-jump { display: inline-block; animation: nvzFloat 2.4s ease-in-out infinite; }
+.nvz-font-pv.nvz-tfx-float { display: inline-block; animation: nvzFloat 2.4s ease-in-out infinite; }
+.nvz-font-pv .nvz-ch { display: inline-block; white-space: pre; }
+.nvz-font-pv.nvz-tfx-wave .nvz-ch { animation: nvzWave 1.25s ease-in-out infinite; }
+.nvz-font-pv.nvz-tfx-jump .nvz-ch { animation: nvzJump 1.05s ease-out infinite; }
+@keyframes nvzWave { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-3px); } }
+@keyframes nvzJump { 0%, 55%, 100% { transform: translateY(0); } 20% { transform: translateY(-8px); } 38% { transform: translateY(0); } 46% { transform: translateY(-2px); } }
 .nvz-font-pv.nvz-tfx-shake { display: inline-block; animation: nvzShake .25s steps(3) infinite; }
 @keyframes nvzFlick { 0%, 100% { opacity: 1; } 20% { opacity: .3; } 24% { opacity: 1; } 60% { opacity: .7; } }
 @keyframes nvzShine { from { background-position: 150% 0; } to { background-position: -100% 0; } }

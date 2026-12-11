@@ -4823,7 +4823,7 @@ async function nvzReceiveShare() {
               },
               pv = more.querySelector(".nvz-font-pv"),
               paint = () => {
-                pv && (pv.className = "nvz-font-pv" + (s.textFx ? " nvz-tfx-" + s.textFx : ""));
+                nvzPvFx(pv, s.textFx);
               };
             paint();
             let fxSel = nvzSel("Effet sur le texte", nvzTFxNames, s.textFx ?? "", v => {
@@ -4848,7 +4848,7 @@ async function nvzReceiveShare() {
           let o = s.overlay,
             pv = ed.querySelector(".nvz-font-pv"),
             paint = () => {
-              pv && (pv.className = "nvz-font-pv" + (o.fx ? " nvz-tfx-" + o.fx : ""));
+              nvzPvFx(pv, o.fx);
             };
           paint();
           let fxSel = nvzSel("Effet sur le texte", nvzTFxNames, o.fx ?? "", v => {
@@ -4906,6 +4906,25 @@ async function nvzReceiveShare() {
     };
   }
 
+  // aperçu de l'effet sur le texte : vague et sauts animés lettre par lettre
+  function nvzPvFx(pv, k) {
+    if (!pv) return;
+    pv.className = "nvz-font-pv" + (k ? " nvz-tfx-" + k : "");
+    let split = () => {
+      let per = k === "wave" || k === "jump";
+      if (per && [...pv.childNodes].some(n => n.nodeType === 3)) {
+        let txt = pv.textContent;
+        pv.replaceChildren(...[...txt].map((ch, i) => {
+          let e = document.createElement("span");
+          return e.className = "nvz-ch", e.textContent = ch === "\n" ? " " : ch, e.style.animationDelay = `${(i * .09).toFixed(2)}s`, e;
+        }));
+      } else if (!per && pv.querySelector(".nvz-ch")) pv.textContent = pv.textContent;
+    };
+    split();
+    pv.nvzObs?.disconnect(), pv.nvzObs = new MutationObserver(split), pv.nvzObs.observe(pv, {
+      childList: !0
+    });
+  }
   // V7. Vidéo prête : la première image s'affiche tout de suite dans le lecteur.
   function nvzPoster() {
     let v = T("player"),

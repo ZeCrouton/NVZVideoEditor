@@ -1,0 +1,394 @@
+// NVZ Video editor — ergonomie TÉLÉPHONE (écrans de 640 px de large ou moins).
+// Sur PC et tablette ce script ne fait rien : il ne touche pas à la page.
+// Il ne contient aucune logique de montage : il ne fait qu'utiliser les boutons
+// et les sections existants (repli des volets, « Nouveau montage », plans...).
+(() => {
+  'use strict';
+  const mq = matchMedia('(max-width: 640px)');
+  const $ = (s, r = document) => r.querySelector(s);
+  const svg = (body, sw = 1.9) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const ICONS = {
+    files: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
+    style: svg('<path d="M11 3l1.9 4.7L17.5 9.5l-4.6 1.8L11 16l-1.9-4.7L4.5 9.5l4.6-1.8z"/><path d="M18.5 14.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>'),
+    options: svg('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'),
+    edit: svg('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>'),
+    prev: svg('<path d="m15 18-6-6 6-6"/>', 2.2),
+    next: svg('<path d="m9 18 6-6-6-6"/>', 2.2),
+    list: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', 2.2),
+    one: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 15h18"/>'),
+    big: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 2),
+    small: svg('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>', 2),
+  };
+
+  let ready = false;
+  function init() {
+    if (ready || !$('#app')) return;
+    ready = true;
+    try { setupNav(); } catch (e) { console.warn('[mobile] nav', e); }
+    try { setupPlayer(); } catch (e) { console.warn('[mobile] player', e); }
+    try { setupPlans(); } catch (e) { console.warn('[mobile] plans', e); }
+    setupTaps();
+    setupKeyboard();
+    setupThemeColor();
+  }
+
+  const inResult = () => !$('#view-result').classList.contains('hidden');
+  const retouchCard = () => $('#segments')?.closest('.card');
+  const hasMontage = () => ($('#segments')?.children.length || 0) > 0 && !!$('#player')?.getAttribute('src');
+  const topOffset = () => ($('.topbar')?.offsetHeight || 56) + 10;
+  const visible = (el) => !!el && el.offsetParent !== null;
+
+  function unfold(card) {
+    if (!card || !card.classList.contains('folded')) return;
+    const b = card.querySelector('.nvz-fold');
+    if (visible(b)) b.click();
+  }
+  function scrollToEl(el, toTop) {
+    if (!el) return;
+    const top = toTop ? 0 : el.getBoundingClientRect().top + scrollY - topOffset();
+    scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /* ---------------- Navigation du bas : Fichiers, Style, Options, Retouches ---------------- */
+  function setupNav() {
+    const tabs = [
+      { k: 'files', label: 'Fichiers', sel: '.t-files' },
+      { k: 'style', label: 'Style', sel: '.t-style' },
+      { k: 'options', label: 'Options', sel: '.t-options' },
+      { k: 'edit', label: 'Retouches' },
+    ];
+    const nav = document.createElement('nav');
+    nav.className = 'm-nav';
+    nav.setAttribute('aria-label', 'Étapes du montage');
+    const btns = {};
+    for (const t of tabs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.k = t.k;
+      b.innerHTML = `<span class="m-ico">${ICONS[t.k]}</span><span>${t.label}</span>`;
+      b.addEventListener('click', () => go(t));
+      btns[t.k] = b;
+      nav.append(b);
+    }
+    document.body.append(nav);
+
+    let lockUntil = 0;
+    function setActive(k) {
+      for (const [key, b] of Object.entries(btns)) {
+        b.classList.toggle('m-on', key === k);
+        if (key === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      }
+    }
+    function refresh() {
+      const off = !inResult() && !hasMontage();
+      btns.edit.setAttribute('aria-disabled', String(off));
+      if (Date.now() < lockUntil) return;
+      if (inResult()) return setActive('edit');
+      const line = innerHeight * 0.45;
+      let k = 'files';
+      for (const t of tabs.slice(0, 3)) {
+        const el = $(t.sel);
+        if (el && el.getBoundingClientRect().top < line) k = t.k;
+      }
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) k = 'options';
+      setActive(k);
+    }
+    function go(t) {
+      if (t.k === 'edit') {
+        if (!inResult()) {
+          if (!hasMontage()) {
+            btns.edit.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+            return;
+          }
+          // Retour au montage en cours (l'inverse exact de « Nouveau montage »)
+          $('#view-new').classList.add('hidden');
+          $('#view-result').classList.remove('hidden');
+        }
+        const card = retouchCard();
+        unfold(card);
+        scrollToEl(card);
+      } else {
+        if (inResult()) {
+          $('#btn-new').click(); // bouton existant (demande confirmation si retouches non appliquées)
+          if (inResult()) return;
+        }
+        const card = $(t.sel);
+        unfold(card);
+        scrollToEl(card, t.k === 'files');
+      }
+      lockUntil = Date.now() + 800;
+      setActive(t.k);
+      refresh();
+    }
+
+    let raf = 0;
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); }); }, { passive: true });
+    addEventListener('resize', refresh, { passive: true });
+    new MutationObserver(refresh).observe($('#view-result'), { attributes: true, attributeFilter: ['class'] });
+    const segs = $('#segments');
+    if (segs) new MutationObserver(refresh).observe(segs, { childList: true });
+    refresh();
+  }
+
+  /* ---------------- Lecteur : aperçu compact, bouton pour l'agrandir ---------------- */
+  function setupPlayer() {
+    const v = $('#player');
+    if (!v || v.parentElement.classList.contains('m-player')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'm-player';
+    v.before(wrap);
+    wrap.append(v);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'm-expand';
+    b.innerHTML = `<span class="m-ico-big">${ICONS.big}</span><span class="m-ico-small">${ICONS.small}</span>`;
+    const label = () => {
+      const big = wrap.classList.contains('m-big');
+      b.setAttribute('aria-label', big ? 'Réduire l’aperçu' : 'Agrandir l’aperçu');
+      b.setAttribute('aria-pressed', String(big));
+      b.title = b.getAttribute('aria-label');
+    };
+    b.addEventListener('click', () => {
+      wrap.classList.toggle('m-big');
+      label();
+      if (wrap.classList.contains('m-big')) scrollToEl(wrap);
+    });
+    label();
+    wrap.append(b);
+  }
+
+  /* ---------------- Retouches : pellicule, plan par plan, Précédent / Suivant ---------------- */
+  function setupPlans() {
+    const segs = $('#segments');
+    const card = segs?.closest('.card');
+    if (!segs || !card) return;
+    const KEY = 'nvz-video-editor.mobile-plans';
+    let mode = 'plan';
+    try { mode = localStorage.getItem(KEY) === 'list' ? 'list' : 'plan'; } catch {}
+    let cur = 0;
+    let pending = null;
+    let pendingTimer = 0;
+    let wantFx = false;
+
+    const bar = document.createElement('div');
+    bar.className = 'm-plan-bar';
+    const strip = document.createElement('div');
+    strip.className = 'm-strip';
+    strip.setAttribute('role', 'listbox');
+    strip.setAttribute('aria-label', 'Plans du montage');
+    const steps = document.createElement('div');
+    steps.className = 'm-steps';
+    const mk = (cls, html, aria) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + cls;
+      b.innerHTML = html;
+      if (aria) b.setAttribute('aria-label', aria);
+      return b;
+    };
+    const prev = mk('m-prev', ICONS.prev, 'Plan précédent');
+    const next = mk('m-next', ICONS.next, 'Plan suivant');
+    const count = document.createElement('div');
+    count.className = 'm-count';
+    count.setAttribute('aria-live', 'polite');
+    const modeBtn = mk('small m-mode', '', '');
+    steps.append(prev, count, next, modeBtn);
+    bar.append(strip, steps);
+    segs.before(bar);
+
+    const items = () => [...segs.children];
+    const nameOf = (li) => {
+      if (li.querySelector('.thumb.title')) {
+        const t = li.querySelector('textarea')?.value.trim().split('\n')[0];
+        return 'Titre' + (t ? ' · ' + t : '');
+      }
+      return li.querySelector('.name')?.textContent.trim() || '';
+    };
+
+    function buildStrip(list) {
+      const chips = list.map((li, i) => {
+        const c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'm-chip';
+        c.setAttribute('role', 'option');
+        c.setAttribute('aria-label', `Plan ${i + 1} : ${nameOf(li)}`);
+        c.setAttribute('aria-selected', String(i === cur));
+        const img = li.querySelector('img.thumb');
+        if (img && img.getAttribute('src')) {
+          const im = document.createElement('img');
+          im.src = img.src;
+          im.alt = '';
+          im.loading = 'lazy';
+          c.append(im);
+        } else {
+          c.classList.add('m-title');
+          c.append('Titre');
+        }
+        const n = document.createElement('span');
+        n.className = 'm-n';
+        n.textContent = String(i + 1);
+        c.append(n);
+        if (i === cur) c.classList.add('m-on');
+        if (li.classList.contains('fx-open')) c.classList.add('m-fx');
+        c.addEventListener('click', () => select(i));
+        return c;
+      });
+      const left = strip.scrollLeft;
+      strip.replaceChildren(...chips);
+      strip.scrollLeft = left;
+    }
+    function centerChip(smooth) {
+      const c = strip.children[cur];
+      if (!c) return;
+      const left = c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2;
+      strip.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
+    let lastCur = -1;
+    function apply() {
+      const list = items();
+      const n = list.length;
+      if (wantFx) {
+        const i = list.findIndex((li) => li.classList.contains('fx-open'));
+        if (i >= 0) cur = i;
+        wantFx = false;
+      } else if (pending !== null) {
+        cur = pending;
+        pending = null;
+      }
+      cur = Math.max(0, Math.min(cur, n - 1));
+      list.forEach((li, i) => li.classList.toggle('m-cur', i === cur));
+      card.classList.toggle('m-planmode', mode === 'plan' && n > 0);
+      bar.classList.toggle('m-list', mode !== 'plan');
+      bar.hidden = n === 0;
+      buildStrip(list);
+      prev.disabled = cur <= 0;
+      next.disabled = cur >= n - 1;
+      count.innerHTML = '';
+      const strong = document.createElement('span');
+      strong.textContent = n ? `Plan ${cur + 1} / ${n}` : '';
+      const small = document.createElement('small');
+      small.textContent = n ? nameOf(list[cur]) : '';
+      count.append(strong, small);
+      modeBtn.innerHTML = mode === 'plan' ? `${ICONS.list}<span>Liste</span>` : `${ICONS.one}<span>Un par un</span>`;
+      modeBtn.setAttribute('aria-label', mode === 'plan' ? 'Afficher tous les plans en liste' : 'Afficher un plan à la fois');
+      if (cur !== lastCur) requestAnimationFrame(() => centerChip(lastCur >= 0));
+      lastCur = cur;
+    }
+
+    function select(i) {
+      cur = i;
+      apply();
+      const li = items()[cur];
+      if (mode === 'list') {
+        li?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } else if (bar.getBoundingClientRect().top < topOffset() - 4) {
+        scrollToEl(bar);
+      }
+    }
+    prev.addEventListener('click', () => select(cur - 1));
+    next.addEventListener('click', () => select(cur + 1));
+    modeBtn.addEventListener('click', () => {
+      mode = mode === 'plan' ? 'list' : 'plan';
+      try { localStorage.setItem(KEY, mode); } catch {}
+      apply();
+      if (mode === 'list') items()[cur]?.scrollIntoView({ block: 'center' });
+    });
+
+    // Suivre le plan choisi quand l'appli redessine la liste (déplacer, supprimer, ajouter un titre...).
+    // Écoute en phase de capture : passe avant le bouton, sans rien empêcher.
+    segs.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      const li = e.target.closest('#segments > li');
+      if (!li) return;
+      const i = items().indexOf(li);
+      if (!b) { if (mode === 'list') { cur = i; apply(); } return; }
+      let p = i;
+      if (b.title === 'Monter') p = i - 1;
+      else if (b.title === 'Descendre') p = i + 1;
+      else if (b.title === 'Supprimer') p = i < cur ? cur - 1 : i === cur ? i : cur;
+      else if (b.classList.contains('nvz-add')) p = /après/i.test(b.textContent) ? i + 1 : i;
+      pending = p;
+      clearTimeout(pendingTimer);
+      pendingTimer = setTimeout(() => { pending = null; }, 1500);
+    }, true);
+    document.addEventListener('click', (e) => { if (e.target.closest?.('#fx-banner-go')) wantFx = true; }, true);
+
+    // Glisser l'image du plan vers la gauche / la droite : plan suivant / précédent
+    let sx = 0, sy = 0, st = 0, swiped = 0;
+    segs.addEventListener('touchstart', (e) => {
+      if (mode !== 'plan' || !e.target.closest('.seg.m-cur > .thumb')) { st = 0; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    segs.addEventListener('touchend', (e) => {
+      if (!st) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      st = 0;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        swiped = Date.now();
+        select(cur + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+    segs.addEventListener('click', (e) => {
+      if (Date.now() - swiped < 450 && e.target.closest('.thumb')) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+
+    // Nouveau film (création, changement de style) : on repart du premier plan
+    const player = $('#player');
+    // (après « Appliquer les retouches », même nombre de plans : on reste sur le plan en cours)
+    let lastCount = segs.children.length;
+    if (player) new MutationObserver(() => {
+      if (segs.children.length !== lastCount) { cur = 0; lastCur = -1; }
+      lastCount = segs.children.length;
+      apply();
+    }).observe(player, { attributes: true, attributeFilter: ['src'] });
+
+    let queued = false;
+    const schedule = () => { if (!queued) { queued = true; queueMicrotask(() => { queued = false; apply(); }); } };
+    new MutationObserver(schedule).observe(segs, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    apply();
+  }
+
+  /* ---------------- Touchers : en-têtes repliables, texte d'aide des retouches ---------------- */
+  function setupTaps() {
+    document.addEventListener('click', (e) => {
+      if (!mq.matches) return;
+      const t = e.target;
+      const head = t.closest?.('.fold-head');
+      if (head && !t.closest('button, a, input, select, textarea, label, summary')) {
+        const b = head.querySelector('.nvz-fold');
+        if (visible(b)) b.click();
+        return;
+      }
+      const hint = t.closest?.('#view-result > .card > p.hint');
+      if (hint && hint.parentElement.querySelector('#segments')) hint.classList.toggle('m-open');
+    });
+  }
+
+  /* ---------------- Clavier virtuel : la barre du bas s'efface ---------------- */
+  function setupKeyboard() {
+    const typing = (el) => el?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=file])');
+    document.addEventListener('focusin', (e) => { if (typing(e.target)) document.body.classList.add('m-kb'); });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove('m-kb'); }, 60);
+    });
+  }
+
+  /* ---------------- Couleur de la barre système (thème Bento) ---------------- */
+  function setupThemeColor() {
+    const meta = $('meta[name="theme-color"]');
+    if (!meta) return;
+    const set = () => {
+      if (document.body.dataset.theme === 'clap') return;
+      meta.setAttribute('content', mq.matches ? '#121216' : '#0a0a0a');
+    };
+    new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+    mq.addEventListener('change', set);
+    set();
+  }
+
+  // Démarrage (en dernier : toutes les fonctions ci-dessus sont prêtes)
+  if (mq.matches) init();
+  mq.addEventListener('change', (e) => { if (e.matches) init(); });
+})();

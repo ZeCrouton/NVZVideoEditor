@@ -706,7 +706,21 @@
     apply();
   }
 
+  /* ---------------- Icône de l'appli : la nouvelle, sur téléphone seulement ----------------
+     Sur PC, les liens d'origine (icône verte, manifeste d'origine) sont remis tels quels. */
+  function setupAppIcon() {
+    const links = [
+      ['link[rel="manifest"]', 'manifest-mobile.webmanifest'],
+      ['link[rel="apple-touch-icon"]', 'icons/m-apple-touch-icon.png'],
+      ['link[rel="icon"]', 'icons/m-icon-192.png'],
+    ].map(([sel, phone]) => { const el = $(sel); return el && [el, el.getAttribute('href'), phone]; }).filter(Boolean);
+    const set = () => { for (const [el, pc, phone] of links) { const want = mq.matches ? phone : pc; if (el.getAttribute('href') !== want) el.setAttribute('href', want); } };
+    mq.addEventListener('change', set);
+    set();
+  }
+
   // Démarrage (en dernier : toutes les fonctions ci-dessus sont prêtes)
+  try { setupAppIcon(); } catch (e) { console.warn('[mobile] icône', e); }
   try { setupLook(); } catch (e) { console.warn('[mobile] look', e); }
   if (mq.matches) init();
   mq.addEventListener('change', (e) => { if (e.matches) init(); });

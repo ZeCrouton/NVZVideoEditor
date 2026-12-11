@@ -3860,6 +3860,1108 @@ async function nvzReceiveShare() {
         }),
     };
   }
+
+  // ---------- V. Effets sur les textes, nouveaux écrans titres, filigranes modifiables, aperçu ----------
+  // V1. Effets permanents sur un titre ou un texte à l'écran (pendant tout l'affichage).
+  var nvzTFxNames = {
+    "": "Aucun",
+    neon: "Néon lumineux",
+    flicker: "Néon qui grésille",
+    shine: "Reflet brillant",
+    gold: "Doré",
+    rainbow: "Arc-en-ciel",
+    outline: "Contour de couleur",
+    relief: "Relief 3D",
+    longshadow: "Ombre longue",
+    chroma: "Décalage RVB",
+    glitch: "Glitch",
+    pulse: "Battement",
+    float: "Flottement",
+    wave: "Vague",
+    jump: "Lettres qui sautent",
+    shake: "Tremblement"
+  };
+  var nvzTFxCur = null,
+    nvzTFxBusy = !1;
+  var nvzHash = n => {
+    let x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  var nvzPx = c => {
+    let m = /(\d+(?:\.\d+)?)px/.exec(c.font);
+    return m ? +m[1] : 40;
+  };
+  // lettre par lettre, en respectant l'alignement demandé
+  function nvzPerChar(c, F, s, x, y, fn) {
+    let chars = [...s],
+      w = c.measureText(s).width,
+      al = c.textAlign,
+      x0 = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x;
+    c.save(), c.textAlign = "left";
+    chars.forEach((ch, k) => {
+      let cw = c.measureText(ch).width;
+      ch.trim() && fn(ch, k, x0, cw), x0 += cw;
+    });
+    c.restore();
+  }
+
+  function nvzTFxDraw(c, s, x, y, mw, stroke, F, S) {
+    let k = nvzTFxCur.k,
+      t = nvzTFxCur.t,
+      sz = nvzPx(c),
+      acc = nvzTFxCur.accent || "#FFD400",
+      col = typeof c.fillStyle == "string" ? c.fillStyle : "#FFFFFF",
+      args = (a, b, d) => mw === void 0 ? [a, b, d] : [a, b, d, mw],
+      D = (a = s, b = x, d = y) => (stroke ? S : F).apply(c, args(a, b, d));
+    switch (k) {
+      case "pulse": {
+        let q = 1 + .07 * Math.sin(t * Math.PI * 2.4);
+        c.save(), c.translate(x, y), c.scale(q, q), c.translate(-x, -y), D(), c.restore();
+        return;
+      }
+      case "float":
+        return D(s, x, y + Math.sin(t * 2.2) * sz * .1);
+      case "shake": {
+        let f = Math.floor(t * 24);
+        return D(s, x + (nvzHash(f) - .5) * sz * .07, y + (nvzHash(f + 99) - .5) * sz * .07);
+      }
+      case "wave":
+      case "jump":
+        return nvzPerChar(c, F, s, x, y, (ch, i, cx) => {
+          let dy = k === "wave" ? Math.sin(t * 5 - i * .55) * sz * .12 : -(Math.max(0, Math.sin(t * 6 - i * .7)) ** 3) * sz * .28;
+          (stroke ? S : F).call(c, ch, cx, y + dy);
+        });
+      case "rainbow":
+        if (stroke) return D();
+        return nvzPerChar(c, F, s, x, y, (ch, i, cx) => {
+          c.fillStyle = `hsl(${(t * 140 + i * 28) % 360},92%,62%)`, F.call(c, ch, cx, y);
+        });
+      case "neon":
+      case "flicker": {
+        let a0 = c.globalAlpha;
+        if (k === "flicker") {
+          let f = Math.floor(t * 13);
+          c.globalAlpha = a0 * (nvzHash(f) < .16 ? .25 : nvzHash(f + 7) < .2 ? .7 : 1);
+        }
+        if (!stroke) {
+          c.save(), c.shadowColor = col === "#FFFFFF" || col === "#ffffff" ? acc : col, c.fillStyle = c.shadowColor;
+          for (let b of [1, .55, .25]) c.shadowBlur = sz * b * (.85 + .15 * Math.sin(t * 6)), D();
+          c.restore(), c.save(), c.shadowColor = "rgba(255,255,255,.9)", c.shadowBlur = sz * .08, c.fillStyle = "#FFFFFF", D(), c.restore();
+        } else D();
+        c.globalAlpha = a0;
+        return;
+      }
+      case "shine": {
+        if (stroke) return D();
+        D();
+        let w = c.measureText(s).width,
+          al = c.textAlign,
+          x0 = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x,
+          p = (t * .55) % 1.6 - .3,
+          gx = x0 + w * p,
+          g = c.createLinearGradient(gx - sz, y - sz, gx + sz, y + sz);
+        g.addColorStop(0, "rgba(255,255,255,0)"), g.addColorStop(.5, "rgba(255,255,255,.95)"), g.addColorStop(1, "rgba(255,255,255,0)");
+        c.save(), c.fillStyle = g, c.shadowColor = "transparent", D(), c.restore();
+        return;
+      }
+      case "gold": {
+        if (stroke) return D();
+        let g = c.createLinearGradient(0, y - sz * .55, 0, y + sz * .55);
+        g.addColorStop(0, "#FFF6C8"), g.addColorStop(.45, "#E8B84A"), g.addColorStop(.55, "#9A6416"), g.addColorStop(1, "#F9DC7A");
+        c.save(), c.lineJoin = "round", c.lineWidth = Math.max(1, sz * .04), c.strokeStyle = "rgba(60,35,5,.8)", S.apply(c, args(s, x, y)), c.fillStyle = g, D(), c.restore();
+        let w = c.measureText(s).width,
+          al = c.textAlign,
+          x0 = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x,
+          gx = x0 + w * ((t * .4) % 1.5 - .25),
+          h = c.createLinearGradient(gx - sz * .6, 0, gx + sz * .6, 0);
+        h.addColorStop(0, "rgba(255,255,240,0)"), h.addColorStop(.5, "rgba(255,255,240,.8)"), h.addColorStop(1, "rgba(255,255,240,0)");
+        c.save(), c.fillStyle = h, c.shadowColor = "transparent", D(), c.restore();
+        return;
+      }
+      case "outline": {
+        c.save(), c.lineJoin = "round", c.lineWidth = Math.max(2, sz * .14), c.strokeStyle = acc, c.shadowColor = "transparent", S.apply(c, args(s, x, y)), c.restore();
+        return D();
+      }
+      case "relief": {
+        if (stroke) return D();
+        c.save(), c.shadowColor = "transparent";
+        let n = 7,
+          d = sz * .016;
+        for (let q = n; q >= 1; q--) c.fillStyle = q === n ? "rgba(0,0,0,.45)" : ee(acc, .55 + .4 * (1 - q / n)), F.apply(c, args(s, x + q * d, y + q * d));
+        c.restore();
+        return D();
+      }
+      case "longshadow": {
+        if (stroke) return D();
+        c.save(), c.shadowColor = "transparent", c.fillStyle = "rgba(0,0,0,.18)";
+        let d = Math.max(1, sz * .02);
+        for (let q = 18; q >= 1; q--) F.apply(c, args(s, x + q * d, y + q * d));
+        c.restore();
+        return D();
+      }
+      case "chroma": {
+        if (stroke) return D();
+        let d = sz * .04 * (.6 + .4 * Math.sin(t * 7));
+        c.save(), c.shadowColor = "transparent", c.globalAlpha *= .75, c.fillStyle = "#FF2A55", F.apply(c, args(s, x - d, y)), c.fillStyle = "#2AE8FF", F.apply(c, args(s, x + d, y + d * .3)), c.restore();
+        return D();
+      }
+      case "glitch": {
+        let f = Math.floor(t * 11);
+        if (nvzHash(f) > .4) return D();
+        let w = c.measureText(s).width + sz;
+        for (let b = 0; b < 4; b++) {
+          let y0 = y - sz * .6 + b * sz * .3;
+          c.save(), c.beginPath(), c.rect(x - w * 2, y0, w * 4, sz * .3), c.clip(), D(s, x + (nvzHash(f * 4 + b) - .5) * sz * .5, y), c.restore();
+        }
+        return;
+      }
+      default:
+        return D();
+    }
+  }
+  // remplace provisoirement fillText/strokeText (dessin synchrone d'un seul texte ou titre)
+  function nvzWithTFx(k, t, accent, fn) {
+    if (!k || !nvzTFxNames[k]) return fn();
+    let P = CanvasRenderingContext2D.prototype,
+      F = P.fillText,
+      S = P.strokeText;
+    nvzTFxCur = {
+      k,
+      t,
+      accent
+    };
+    P.fillText = function(s, x, y, mw) {
+      if (nvzTFxBusy || !String(s ?? "").trim()) return F.apply(this, arguments);
+      nvzTFxBusy = !0;
+      try {
+        nvzTFxDraw(this, String(s), x, y, mw, !1, F, S);
+      } finally {
+        nvzTFxBusy = !1;
+      }
+    };
+    P.strokeText = function(s, x, y, mw) {
+      if (nvzTFxBusy || !String(s ?? "").trim()) return S.apply(this, arguments);
+      nvzTFxBusy = !0;
+      try {
+        nvzTFxDraw(this, String(s), x, y, mw, !0, F, S);
+      } finally {
+        nvzTFxBusy = !1;
+      }
+    };
+    try {
+      return fn();
+    } finally {
+      P.fillText = F, P.strokeText = S, nvzTFxCur = null;
+    }
+  }
+
+  // V2. Nouveaux écrans titres, vraiment différents (fonds, mises en page et animations propres).
+  var nvzTvNames = {
+    slam: "Impact",
+    letters: "Lettres qui tombent",
+    split: "Volets",
+    circle: "Cercle",
+    glitch: "Glitch",
+    stripes: "Bandes diagonales",
+    outline: "Contour dessiné",
+    cinema: "Cinéma",
+    neon: "Néon",
+    typewriter: "Machine à écrire",
+    zoom: "Zoom",
+    block: "Bloc de couleur",
+    poster: "Affiche",
+    window: "Texte fenêtre",
+    polaroid: "Polaroid",
+    ticker: "Bandeaux défilants",
+    sunrise: "Lever de soleil",
+    mosaic: "Mosaïque",
+    curtain: "Rideau",
+    paper: "Papier élégant",
+    synthwave: "Rétro années 80",
+    ink: "Tache d'encre",
+    spotlight: "Projecteur",
+    sliced: "Texte tranché",
+    bubbles: "Bulles",
+    frame: "Cadre"
+  };
+  var nvzNewTv = ["poster", "window", "polaroid", "ticker", "sunrise", "mosaic", "curtain", "paper", "synthwave", "ink", "spotlight", "sliced", "bubbles", "frame"];
+  St.push(...nvzNewTv);
+  var nvzLum = c => {
+    let [r, g, b] = $r(c || "#000000");
+    return .3 * r + .59 * g + .11 * b;
+  };
+  var nvzTL = null;
+
+  function nvzTLayer(w, h) {
+    let c = nvzTL ?? (nvzTL = document.createElement("canvas"));
+    (c.width !== w || c.height !== h) && (c.width = w, c.height = h);
+    let x = c.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0), x.globalAlpha = 1, x.globalCompositeOperation = "source-over", x.filter = "none", x.clearRect(0, 0, w, h);
+    return [c, x];
+  }
+
+  function nvzTFit(c, lines, wt, size, maxW, extra = "") {
+    let W = c.canvas.width;
+    size *= nvzSizeK, maxW = nvzSizeK > 1 ? Math.min(W * .94, maxW * nvzSizeK) : maxW;
+    let set = () => c.font = `${extra}${wt} ${Math.round(size)}px ${ti}`;
+    set();
+    let m = Math.max(1, ...lines.map(l => c.measureText(l).width));
+    m > maxW && (size = Math.max(10, size * maxW / m), set());
+    return size;
+  }
+
+  function nvzTText(c, lines, x, y, lh, align = "center") {
+    c.textAlign = align, c.textBaseline = "middle";
+    lines.forEach((l, k) => c.fillText(l, x, y + (k - (lines.length - 1) / 2) * lh));
+  }
+
+  function nvzCover(c, img, x, y, w, h) {
+    let r = Math.max(w / img.width, h / img.height),
+      iw = img.width * r,
+      ih = img.height * r;
+    c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+  }
+
+  function nvzTvDraw(name, e, W, H, t, s) {
+    let dur = s.dur ?? 2.5,
+      o = ct((t - (dur - .45)) / .45),
+      A = s.accent || "#E2B04A",
+      lines = String(s.text ?? "").split("\n").slice(0, 3),
+      up = name === "ticker" || name === "poster" || name === "synthwave",
+      L = up ? lines.map(l => l.toUpperCase()) : lines,
+      n = L.length,
+      rng = oi(((s.index ?? 0) + 3) * 9301 + 49297),
+      bg = !nvzNoBg,
+      cx = W / 2,
+      cy = H / 2,
+      u = H / 100;
+    e.save(), e.textAlign = "center", e.textBaseline = "middle", e.shadowColor = "transparent";
+    switch (name) {
+      case "poster": { // affiche : aplat de couleur, texte calé à gauche qui monte ligne par ligne
+        let ink = nvzLum(A) > 110 ? "#111111" : "#FFFFFF";
+        if (bg) {
+          e.fillStyle = A, e.fillRect(0, 0, W, H);
+          e.globalAlpha = .12, e.fillStyle = ink;
+          for (let k = 1; k < 6; k++) e.fillRect(W * k / 6, 0, Math.max(1, u * .12), H);
+          e.globalAlpha = 1, e.strokeStyle = ink, e.lineWidth = u * 2.2;
+          let R = H * .55 * Ye(t / 1.1);
+          e.beginPath(), e.arc(W * .86, H * .92, R, Math.PI, Math.PI * 1.5 + t * .2), e.stroke();
+          e.lineWidth = u * .5, e.beginPath(), e.arc(W * .86, H * .92, R * .78, Math.PI, Math.PI * 1.5 + t * .3), e.stroke();
+        }
+        let sz = nvzTFit(e, L, 900, H * (n > 1 ? .15 : .2), W * .8),
+          lh = sz * 1.02,
+          x0 = W * .08,
+          y0 = cy - lh * (n - 1) / 2;
+        e.textAlign = "left", e.fillStyle = ink;
+        L.forEach((l, k) => {
+          let p = Ye((t - .15 - k * .12) / .5),
+            yy = y0 + k * lh;
+          e.save(), e.beginPath(), e.rect(0, yy - lh * .55, W, lh * 1.1), e.clip(), e.globalAlpha = 1 - o, e.fillText(l, x0, yy + (1 - p) * lh + o * -lh * .6), e.restore();
+        });
+        let wl = (Math.max(...L.map(l => e.measureText(l).width)) || W * .3) * Ye((t - .5) / .6) * (1 - o);
+        e.fillStyle = ink, e.fillRect(x0, y0 + (n - .5) * lh + u * 1.5, wl, Math.max(3, u * .9));
+        break;
+      }
+      case "window": { // le texte géant sert de fenêtre sur la photo (ou un dégradé animé)
+        bg && (e.fillStyle = "#050505", e.fillRect(0, 0, W, H));
+        let [lc, lx] = nvzTLayer(W, H),
+          q = Ye(t / 1.1),
+          sc = 1 + 2.4 * (1 - q) ** 2,
+          sz = nvzTFit(lx, L, 900, H * (n > 1 ? .2 : .3), W * .9),
+          lh = sz * .95;
+        lx.fillStyle = "#fff", lx.translate(cx, cy), lx.scale(sc, sc), lx.translate(-cx, -cy), nvzTText(lx, L, cx, cy, lh), lx.setTransform(1, 0, 0, 1, 0, 0), lx.globalCompositeOperation = "source-in";
+        if (s.bg) nvzCover(lx, s.bg, -W * .04 * t, 0, W * 1.1, H);
+        else {
+          let g = lx.createLinearGradient(W * (t * .3 - .5), 0, W * (t * .3 + 1), H);
+          g.addColorStop(0, A), g.addColorStop(.5, "#FFFFFF"), g.addColorStop(1, ri(A, .6)), lx.fillStyle = g, lx.fillRect(0, 0, W, H);
+        }
+        e.globalAlpha = Fe(t / .25) * (1 - o), e.drawImage(lc, 0, 0);
+        e.globalAlpha = .9 * Fe((t - .9) / .4) * (1 - o), e.strokeStyle = A, e.lineWidth = Math.max(1, u * .25), e.save(), e.translate(cx, cy), e.scale(sc, sc), e.translate(-cx, -cy), e.font = lx.font, e.textAlign = "center", e.textBaseline = "middle", L.forEach((l, k) => e.strokeText(l, cx, cy + (k - (n - 1) / 2) * lh)), e.restore();
+        break;
+      }
+      case "polaroid": { // photo instantanée qui tombe en tournoyant, légende manuscrite
+        if (bg) {
+          let g = e.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) / 2);
+          g.addColorStop(0, ri(A, .45)), g.addColorStop(1, "#0b0a09"), e.fillStyle = g, e.fillRect(0, 0, W, H);
+        }
+        let ch = H * .78,
+          cw = ch * .84,
+          pad = cw * .07,
+          ph = cw - pad * 2,
+          p = Wa(Fe(t / .8), 1.3),
+          rot = (rng() < .5 ? -1 : 1) * (.06 + .5 * (1 - p)),
+          yy = cy - (1 - p) * H * 1.1 + o * H * .15;
+        e.save(), e.translate(cx, yy), e.rotate(rot), e.globalAlpha = 1 - o;
+        e.shadowColor = "rgba(0,0,0,.5)", e.shadowBlur = u * 3, e.shadowOffsetY = u, e.fillStyle = "#FBFAF6", e.fillRect(-cw / 2, -ch / 2, cw, ch), e.shadowColor = "transparent";
+        e.save(), e.beginPath(), e.rect(-cw / 2 + pad, -ch / 2 + pad, ph, ph), e.clip();
+        let dev = Fe((t - .3) / 1.4);
+        if (s.bg) nvzCover(e, s.bg, -cw / 2 + pad, -ch / 2 + pad, ph, ph);
+        else {
+          let g = e.createLinearGradient(0, -ch / 2, 0, -ch / 2 + ph);
+          g.addColorStop(0, A), g.addColorStop(1, ri(A, .4)), e.fillStyle = g, e.fillRect(-cw / 2, -ch / 2, cw, ch);
+        }
+        e.fillStyle = `rgba(20,18,16,${(1 - dev) * .92})`, e.fillRect(-cw / 2, -ch / 2, cw, ch), e.restore();
+        let cap = ch - ph - pad,
+          sz = nvzTFit(e, L, 700, cap * (n > 1 ? .3 : .42), cw * .86);
+        e.fillStyle = "#26221E", e.globalAlpha = (1 - o) * Fe((t - .55) / .4), nvzTText(e, L, 0, ch / 2 - cap / 2, sz * 1.08), e.restore();
+        break;
+      }
+      case "ticker": { // bandeaux de texte qui défilent en sens contraires
+        bg && (e.fillStyle = "#0A0A0E", e.fillRect(0, 0, W, H));
+        let row = L.join(" · ") + "   ·   ",
+          rs = H * .11;
+        e.font = `900 ${Math.round(rs)}px ${ti}`, e.lineWidth = Math.max(1, u * .2);
+        let rw = Math.max(e.measureText(row).width, W * .2);
+        for (let k = -1; k < 8; k++) {
+          let y = H * .07 + k * rs * 1.05,
+            dir = k % 2 ? 1 : -1,
+            off = ((t * W * .12 * (1 + k % 3 * .3) * dir) % rw + rw) % rw;
+          e.globalAlpha = .28 * Fe(t / .4), e.strokeStyle = k % 3 === 1 ? A : "#FFFFFF", e.textAlign = "left";
+          for (let x = -rw + off; x < W; x += rw) e.strokeText(row, x, y);
+        }
+        e.globalAlpha = 1;
+        let sz = nvzTFit(e, L, 900, H * (n > 1 ? .12 : .16), W * .82),
+          lh = sz * 1.08,
+          bh = lh * n + sz * .5,
+          q = ct(t / .45);
+        e.fillStyle = A, e.fillRect(o * W, cy - bh / 2, W * q * (1 - o), bh);
+        e.fillStyle = nvzLum(A) > 140 ? "#0A0A0E" : "#FFFFFF", e.globalAlpha = Fe((t - .3) / .25) * (1 - o), nvzTText(e, L, cx + (1 - Ye((t - .3) / .5)) * W * .2, cy, lh);
+        break;
+      }
+      case "sunrise": { // ciel qui s'éclaire, soleil qui monte, anneaux qui s'ouvrent
+        let q = Ye(t / 1.6);
+        if (bg) {
+          let g = e.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, "#090B1E"), g.addColorStop(.6, ri(A, .35 + .4 * q)), g.addColorStop(1, ri(A, .9)), e.fillStyle = g, e.fillRect(0, 0, W, H);
+          let sy = H * (1.2 - .42 * q),
+            R = H * .2;
+          let gl = e.createRadialGradient(cx, sy, R * .5, cx, sy, R * 3);
+          gl.addColorStop(0, ai("#FFFFFF", .55)), gl.addColorStop(1, ai(A, 0)), e.fillStyle = gl, e.fillRect(0, 0, W, H);
+          e.fillStyle = "#FFF4DA", e.beginPath(), e.arc(cx, sy, R, 0, Math.PI * 2), e.fill();
+          for (let k = 0; k < 3; k++) {
+            let p = ((t * .45 + k / 3) % 1);
+            e.globalAlpha = (1 - p) * .5, e.strokeStyle = "#FFF4DA", e.lineWidth = u * .3, e.beginPath(), e.arc(cx, sy, R * (1.2 + p * 2.6), 0, Math.PI * 2), e.stroke();
+          }
+          e.globalAlpha = 1;
+        }
+        let sp = Math.round(H * .03 * (1 - Ye(t / 1.4))),
+          sz = nvzTFit(e, L, 300, H * (n > 1 ? .11 : .14), W * .8);
+        e.letterSpacing = `${sp}px`, e.fillStyle = "#FFFFFF", e.shadowColor = "rgba(0,0,0,.35)", e.shadowBlur = sz * .3, e.globalAlpha = Fe((t - .2) / .7) * (1 - o), nvzTText(e, L, cx, H * .3 - o * H * .05, sz * 1.15), e.letterSpacing = "0px";
+        break;
+      }
+      case "mosaic": { // des tuiles se retournent et dévoilent le titre
+        bg && Qe(e, W, H, t, s, .55);
+        let cols = 8,
+          tw = W / cols,
+          rows = Math.ceil(H / tw),
+          sz = nvzTFit(e, L, 900, H * (n > 1 ? .12 : .15), W * .84);
+        e.fillStyle = "#FFFFFF", e.shadowColor = "rgba(0,0,0,.5)", e.shadowBlur = sz * .2;
+        let pop = Wa(Fe((t - .55) / .45), 2);
+        e.save(), e.translate(cx, cy), e.scale(.6 + .4 * pop, .6 + .4 * pop), e.globalAlpha = Fe((t - .55) / .15) * (1 - o), nvzTText(e, L, 0, 0, sz * 1.1), e.restore(), e.shadowColor = "transparent";
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++) {
+            let d = nvzHash(r * 31 + c * 7 + (s.index ?? 0)) * .55,
+              p = ct((t - d) / .35),
+              po = o > 0 ? ct((o - nvzHash(c * 13 + r) * .5) / .5) : 0,
+              f = Math.abs(Math.cos(p * Math.PI / 2)) * (p < 1 ? 1 : 0) + po;
+            if (f <= .01) continue;
+            let k = (r + c) % 3;
+            e.globalAlpha = 1, e.fillStyle = k === 0 ? A : k === 1 ? ri(A, .6) : ri(A, .82), e.fillRect(c * tw + tw / 2 - tw / 2, r * tw + tw / 2 - tw * Math.min(1, f) / 2, tw - 1, tw * Math.min(1, f) - 1);
+          }
+        break;
+      }
+      case "curtain": { // rideau de théâtre qui s'ouvre
+        bg && Qe(e, W, H, t, s, .6);
+        let sz = nvzTFit(e, L, 800, H * (n > 1 ? .12 : .15), W * .8),
+          q = ct((t - .1) / 1),
+          zs = 1.25 - .25 * Ye((t - .3) / .9);
+        e.save(), e.translate(cx, cy), e.scale(zs, zs), e.fillStyle = "#FFFFFF", e.shadowColor = "rgba(0,0,0,.6)", e.shadowBlur = sz * .3, e.globalAlpha = Fe((t - .35) / .4) * (1 - o), nvzTText(e, L, 0, 0, sz * 1.12), e.restore(), e.shadowColor = "transparent";
+        {
+          let pw = W / 2 * (1 - q) + W / 2 * o;
+          for (let side of [0, 1]) {
+            let x0 = side ? W - pw : 0,
+              g = e.createLinearGradient(x0, 0, x0 + pw, 0),
+              folds = 6;
+            for (let k = 0; k <= folds; k++) g.addColorStop(k / folds, ri(A, k % 2 ? .45 : .75));
+            e.fillStyle = g, e.fillRect(x0, 0, pw, H);
+            e.fillStyle = "rgba(0,0,0,.35)", e.fillRect(side ? x0 : x0 + pw - u * .8, 0, u * .8, H);
+          }
+          e.fillStyle = ri(A, .35), e.fillRect(0, 0, W, H * .07), e.fillStyle = ri(A, .55);
+          for (let k = 0; k < 14; k++) e.beginPath(), e.arc(W * (k + .5) / 14, H * .07, W / 28, 0, Math.PI), e.fill();
+        }
+        break;
+      }
+      case "paper": { // page claire et calme, filets fins, texte sombre
+        if (bg) {
+          e.fillStyle = "#F3EEE4", e.fillRect(0, 0, W, H);
+          e.fillStyle = "rgba(60,45,30,.06)";
+          for (let k = 0; k < 160; k++) e.fillRect(nvzHash(k * 3.1) * W, nvzHash(k * 7.7) * H, u * .25, u * .25);
+          let v = e.createRadialGradient(cx, cy, H * .3, cx, cy, Math.hypot(W, H) * .6);
+          v.addColorStop(0, "rgba(0,0,0,0)"), v.addColorStop(1, "rgba(60,40,20,.18)"), e.fillStyle = v, e.fillRect(0, 0, W, H);
+        }
+        let sz = nvzTFit(e, L, 400, H * (n > 1 ? .1 : .13), W * .76),
+          lh = sz * 1.2,
+          bh = lh * n,
+          lw = W * .22 * Ye((t - .1) / .9) * (1 - o * .5);
+        e.fillStyle = "#1F1B16", e.fillRect(cx - lw, cy - bh / 2 - H * .06, lw * 2, Math.max(1, u * .18)), e.fillRect(cx - lw, cy + bh / 2 + H * .06, lw * 2, Math.max(1, u * .18));
+        e.fillStyle = A, e.globalAlpha = Fe((t - .6) / .4) * (1 - o), e.beginPath(), e.arc(cx, cy + bh / 2 + H * .06, u * .9, 0, Math.PI * 2), e.fill();
+        let b = (1 - Fe((t - .25) / .7)) * H * .012;
+        b > .3 && (e.filter = `blur(${b.toFixed(1)}px)`), e.globalAlpha = Fe((t - .25) / .6) * (1 - o), e.fillStyle = "#1F1B16", nvzTText(e, L, cx, cy - (1 - Ye((t - .25) / .8)) * H * .03, lh), e.filter = "none";
+        break;
+      }
+      case "synthwave": { // soleil rayé, grille en perspective, texte chromé
+        if (bg) {
+          let g = e.createLinearGradient(0, 0, 0, H * .62);
+          g.addColorStop(0, "#12052B"), g.addColorStop(1, "#5B1260"), e.fillStyle = g, e.fillRect(0, 0, W, H);
+          let R = H * .2,
+            sy = H * .6 - Ye(t / 1.2) * H * .06;
+          e.save(), e.beginPath(), e.rect(0, 0, W, H * .62), e.clip();
+          let sg = e.createLinearGradient(0, sy - R, 0, sy + R);
+          sg.addColorStop(0, "#FFE36E"), sg.addColorStop(1, "#FF2E88"), e.fillStyle = sg, e.beginPath(), e.arc(cx, sy, R, 0, Math.PI * 2), e.fill();
+          e.fillStyle = "#3A0B4A";
+          for (let k = 0; k < 6; k++) {
+            let yy = sy + R * (.15 + k * .16),
+              hh = R * .03 * (1 + k * .6);
+            e.fillRect(cx - R, yy, R * 2, hh);
+          }
+          e.restore();
+          e.fillStyle = "#14031F", e.fillRect(0, H * .62, W, H * .38);
+          e.strokeStyle = "#FF3FB4", e.lineWidth = Math.max(1, u * .2), e.globalAlpha = .9;
+          let hz = H * .62;
+          for (let k = -12; k <= 12; k++) e.beginPath(), e.moveTo(cx + k * W * .03, hz), e.lineTo(cx + k * W * .2, H), e.stroke();
+          for (let k = 0; k < 9; k++) {
+            let p = ((k + t * 1.6) % 9) / 9,
+              yy = hz + (H - hz) * p * p;
+            e.globalAlpha = .25 + .7 * p, e.beginPath(), e.moveTo(0, yy), e.lineTo(W, yy), e.stroke();
+          }
+          e.globalAlpha = 1;
+        }
+        let sz = nvzTFit(e, L, 900, H * (n > 1 ? .12 : .15), W * .84, "italic "),
+          y = H * .21,
+          q = Wa(Fe(t / .6), 1.6),
+          cg = e.createLinearGradient(0, y - sz * .6, 0, y + sz * .6);
+        cg.addColorStop(0, "#F4FBFF"), cg.addColorStop(.48, "#8FB8DE"), cg.addColorStop(.52, "#2B2350"), cg.addColorStop(1, "#E9D7FF");
+        e.save(), e.translate(cx, y), e.scale(q, q), e.globalAlpha = Fe(t / .3) * (1 - o), e.shadowColor = "#FF3FB4", e.shadowBlur = sz * .35, e.fillStyle = cg, nvzTText(e, L, 0, 0, sz * 1.05), e.shadowColor = "transparent", e.lineWidth = Math.max(1, sz * .03), e.strokeStyle = "#FFFFFF", L.forEach((l, k) => e.strokeText(l, 0, (k - (n - 1) / 2) * sz * 1.05)), e.restore();
+        break;
+      }
+      case "ink": { // tache d'encre organique qui s'étale
+        bg && (e.fillStyle = "#101012", e.fillRect(0, 0, W, H));
+        let R = Math.hypot(W, H) * .25 * Ye(t / .9) + Math.hypot(W, H) * .5 * o;
+        e.fillStyle = A, e.beginPath();
+        for (let k = 0; k <= 72; k++) {
+          let a = k / 72 * Math.PI * 2,
+            rr = R * (1 + .07 * Math.sin(a * 5 + (s.index ?? 0)) + .05 * Math.sin(a * 11 + t * 2) + .03 * Math.sin(a * 23));
+          k ? e.lineTo(cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr) : e.moveTo(cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr);
+        }
+        e.closePath(), e.fill();
+        for (let k = 0; k < 14; k++) {
+          let a = nvzHash(k * 5.3 + 1) * Math.PI * 2,
+            d = R * (1.15 + nvzHash(k * 2.1) * .5),
+            rr = H * (.008 + .02 * nvzHash(k * 9.4)) * Ye((t - .1) / .5);
+          e.beginPath(), e.arc(cx + Math.cos(a) * d * 1.25, cy + Math.sin(a) * d, rr, 0, Math.PI * 2), e.fill();
+        }
+        let sz = nvzTFit(e, L, 900, H * (n > 1 ? .12 : .15), W * .78);
+        e.fillStyle = nvzLum(A) > 140 ? "#121214" : "#FFFFFF", e.globalAlpha = Fe((t - .45) / .3) * (1 - o);
+        let sc = .85 + .15 * Ye((t - .45) / .5);
+        e.save(), e.translate(cx, cy), e.scale(sc, sc), nvzTText(e, L, 0, 0, sz * 1.08), e.restore();
+        break;
+      }
+      case "spotlight": { // un projecteur balaie la scène et éclaire le titre
+        bg && (e.fillStyle = "#030303", e.fillRect(0, 0, W, H));
+        let [lc, lx] = nvzTLayer(W, H),
+          sz = nvzTFit(lx, L, 900, H * (n > 1 ? .13 : .17), W * .84),
+          q = ct(t / 1.3),
+          sx = -W * .2 + q * (cx + W * .2),
+          R = H * (.32 + .9 * Ye((t - 1.2) / .8));
+        if (bg) {
+          let beam = e.createRadialGradient(sx, cy, 0, sx, cy, R * 1.3);
+          beam.addColorStop(0, ai(A, .35)), beam.addColorStop(1, ai(A, 0)), e.fillStyle = beam, e.fillRect(0, 0, W, H);
+        }
+        lx.fillStyle = "#FFFFFF", nvzTText(lx, L, cx, cy, sz * 1.08), lx.globalCompositeOperation = "destination-in";
+        let m = lx.createRadialGradient(sx, cy, 0, sx, cy, R);
+        m.addColorStop(0, "rgba(0,0,0,1)"), m.addColorStop(.7, "rgba(0,0,0,.85)"), m.addColorStop(1, "rgba(0,0,0,.06)"), lx.fillStyle = m, lx.fillRect(0, 0, W, H);
+        e.globalAlpha = 1 - o, e.drawImage(lc, 0, 0);
+        if (bg) {
+          e.fillStyle = "#FFFFFF";
+          for (let k = 0; k < 26; k++) {
+            let px = sx + (nvzHash(k * 3.3) - .5) * R * 1.6,
+              py = (nvzHash(k * 8.1) * H - t * H * .03 * (1 + k % 3)) % H;
+            e.globalAlpha = .35 * (1 - Math.min(1, Math.hypot(px - sx, (py + H) % H - cy) / R)), e.fillRect(px, (py + H) % H, u * .25, u * .25);
+          }
+        }
+        break;
+      }
+      case "sliced": { // le titre arrive coupé en deux et se ressoude
+        bg && Qe(e, W, H, t, s, .6);
+        let [lc, lx] = nvzTLayer(W, H),
+          sz = nvzTFit(lx, L, 900, H * (n > 1 ? .13 : .17), W * .86),
+          lh = sz * 1.06,
+          q = ct(t / .6),
+          off = (1 - q) * W * .7 + o * W * .25;
+        lx.fillStyle = "#FFFFFF", lx.shadowColor = "rgba(0,0,0,.45)", lx.shadowBlur = sz * .2, nvzTText(lx, L, cx, cy, lh);
+        let bh = lh * n,
+          top = cy - bh / 2 - sz * .2,
+          mid = cy;
+        e.globalAlpha = Fe(t / .15) * (1 - o * .8), e.drawImage(lc, 0, top, W, mid - top, -off, top, W, mid - top), e.drawImage(lc, 0, mid, W, bh, off, mid, W, bh);
+        let fl = Fe(1 - Math.abs(t - .62) / .25);
+        fl > 0 && (e.globalAlpha = fl, e.fillStyle = A, e.fillRect(0, mid - u * .3, W, u * .6), e.shadowColor = A, e.shadowBlur = u * 3, e.fillRect(cx - W * .3 * fl, mid - u * .15, W * .6 * fl, u * .3), e.shadowColor = "transparent");
+        break;
+      }
+      case "bubbles": { // bulles colorées qui gonflent, titre qui rebondit
+        if (bg) {
+          let g = e.createLinearGradient(0, 0, W, H);
+          g.addColorStop(0, ri(A, .85)), g.addColorStop(1, ri(A, .45)), e.fillStyle = g, e.fillRect(0, 0, W, H);
+          let cols = [A, "#FFFFFF", ri(A, .6), "#FFD400", "#FF5FA2", "#3DA5FF"];
+          for (let k = 0; k < 18; k++) {
+            let d = nvzHash(k * 4.7 + 2) * .7,
+              p = Wa(Fe((t - d) / .5), 2.2) * (1 - o),
+              x = nvzHash(k * 1.9) * W,
+              y = nvzHash(k * 6.3 + 5) * H - t * H * .02 * (1 + k % 4),
+              R = H * (.04 + .1 * nvzHash(k * 2.6));
+            e.globalAlpha = .55, e.fillStyle = cols[k % cols.length], e.beginPath(), e.arc(x, y, R * Math.max(0, p), 0, Math.PI * 2), e.fill();
+          }
+          e.globalAlpha = 1;
+        }
+        let sz = nvzTFit(e, L, 900, H * (n > 1 ? .13 : .17), W * .84),
+          p = Wa(Fe((t - .2) / .5), 2.6),
+          sc = Math.max(.01, p) * (1 + .03 * Math.sin(t * 5)) * (1 - o * .4);
+        e.save(), e.translate(cx, cy), e.scale(sc, sc), e.globalAlpha = Fe((t - .2) / .1) * (1 - o), e.lineJoin = "round", e.lineWidth = sz * .16, e.strokeStyle = "rgba(0,0,0,.35)", L.forEach((l, k) => e.strokeText(l, 0, (k - (n - 1) / 2) * sz * 1.08)), e.fillStyle = "#FFFFFF", nvzTText(e, L, 0, 0, sz * 1.08), e.restore();
+        break;
+      }
+      case "frame": { // cadre double qui se dessine autour du titre, coins ornés
+        bg && Qe(e, W, H, t, s, .7);
+        let sz = nvzTFit(e, L, 600, H * (n > 1 ? .1 : .13), W * .66),
+          lh = sz * 1.15,
+          mw = Math.max(...L.map(l => e.measureText(l).width)),
+          bw = Math.min(W * .9, mw + H * .2),
+          bh = lh * n + H * .16,
+          x0 = cx - bw / 2,
+          y0 = cy - bh / 2,
+          per = 2 * (bw + bh),
+          q = ct(t / 1.1);
+        e.strokeStyle = A, e.lineWidth = Math.max(1, u * .35), e.globalAlpha = 1 - o, e.setLineDash([per * q, per]), e.strokeRect(x0, y0, bw, bh);
+        let g = u * 1.4;
+        e.setLineDash([per * Fe((t - .25) / 1.1), per]), e.lineWidth = Math.max(1, u * .15), e.strokeRect(x0 + g, y0 + g, bw - 2 * g, bh - 2 * g), e.setLineDash([]);
+        let cr = Fe((t - .8) / .4) * u * 2.4;
+        e.fillStyle = A;
+        for (let [x, y] of [
+            [x0, y0],
+            [x0 + bw, y0],
+            [x0, y0 + bh],
+            [x0 + bw, y0 + bh]
+          ]) e.save(), e.translate(x, y), e.rotate(Math.PI / 4), e.fillRect(-cr / 2, -cr / 2, cr, cr), e.restore();
+        e.letterSpacing = `${Math.round(H * .006)}px`, e.fillStyle = "#FFFFFF", e.globalAlpha = Fe((t - .4) / .6) * (1 - o), nvzTText(e, L, cx, cy, lh), e.letterSpacing = "0px";
+        break;
+      }
+    }
+    e.restore(), e.globalAlpha = 1, e.globalCompositeOperation = "source-over", e.letterSpacing = "0px", e.filter = "none";
+  } {
+    let ni0 = ni;
+    ni = function(e, t, a, i, s) {
+      let name = St[((s?.variant ?? 0) % St.length + St.length) % St.length];
+      return nvzNewTv.includes(name) && s?.text ? nvzTvDraw(name, e, t, a, i, s) : ni0(e, t, a, i, s);
+    };
+  }
+  // écran titre attribué à l'avance, en évitant ceux des derniers montages
+  var nvzTvKey = "nvz-video-editor.titres-recents";
+
+  function nvzTvPick(count) {
+    let recent = [];
+    try {
+      recent = JSON.parse(localStorage.getItem(nvzTvKey) || "[]");
+    } catch {}
+    let all = St.filter(k => nvzTvNames[k]),
+      fresh = all.filter(k => !recent.includes(k)).sort(() => Math.random() - .5),
+      old = all.filter(k => recent.includes(k)).sort((a, b) => recent.indexOf(b) - recent.indexOf(a)),
+      out = [];
+    while (out.length < count) {
+      let deck = [...fresh, ...old];
+      out.push(...deck.slice(0, count - out.length)), fresh = all.slice().sort(() => Math.random() - .5), old = [];
+    }
+    try {
+      localStorage.setItem(nvzTvKey, JSON.stringify([...recent.filter(k => !out.includes(k)), ...out].slice(-16)));
+    } catch {}
+    return out;
+  }
+
+  function nvzTvAssign(segs) {
+    let need = (segs ?? []).filter(s => s.kind === "title" && !s.outro && !s.tvar);
+    if (!need.length) return !1;
+    let pick = nvzTvPick(need.length);
+    need.forEach((s, k) => s.tvar = pick[k]);
+    return !0;
+  } {
+    let td0 = nvzTitleDraw;
+    nvzTitleDraw = function(seg, ctx, w, h, t, opts) {
+      let o = opts;
+      if (seg.tvar && St.includes(seg.tvar)) o = {
+        ...opts,
+        variant: St.indexOf(seg.tvar)
+      };
+      return nvzWithTFx(seg.textFx, t, opts?.accent, () => td0(seg, ctx, w, h, t, o));
+    };
+    let tx0 = nvzTextDraw;
+    nvzTextDraw = function(r, W, H, it, t) {
+      return nvzWithTFx(it.tfx, t - it.from, it.accent, () => tx0(r, W, H, it, t));
+    };
+    let b1 = nvzBs;
+    nvzBs = function(h, ...a) {
+      let m = b1(h, ...a),
+        acc = h.fx?.accent,
+        list = (h.segments ?? []).filter(s => s.kind !== "title" && s.overlay?.text?.trim());
+      m.nvzTx?.forEach((it, k) => {
+        let o = list[k]?.overlay;
+        o?.fx && (it.tfx = o.fx), it.accent = acc;
+      });
+      return m;
+    };
+  }
+
+  // V3. Filigranes : texte modifiable après la génération et durée réglable.
+  var nvzSe0 = {
+      ...Se
+    },
+    nvzWmRaw = !1;
+  var nvzDigitKey = s => String(s).replace(/\d/g, "#");
+  {
+    let m1 = Bs.prototype.motif;
+    Bs.prototype.motif = function(name, t, w, i, s, n) {
+      let seg = nvzWmRaw || !this.segs ? void 0 : nvzSegOf(this, name, t),
+        fx = seg?.fx;
+      if (!fx || !fx.wmTexts && fx.wmDur == null) return m1.call(this, name, t, w, i, s, n);
+      fx.wmDur != null && !(name in nvzSe0) && (i *= Me((fx.wmDur - t) / .3));
+      let map = fx.wmTexts;
+      if (!map || !Object.keys(map).length) return m1.call(this, name, t, w, i, s, n);
+      let c = this.ctx,
+        rep = x => {
+          let k = nvzDigitKey(x);
+          return k in map ? map[k] : x;
+        },
+        P = CanvasRenderingContext2D.prototype;
+      c.fillText = function(x, ...a) {
+        return P.fillText.call(this, rep(x), ...a);
+      }, c.strokeText = function(x, ...a) {
+        return P.strokeText.call(this, rep(x), ...a);
+      }, c.measureText = function(x) {
+        return P.measureText.call(this, rep(x));
+      };
+      try {
+        return m1.call(this, name, t, w, i, s, n);
+      } finally {
+        delete c.fillText, delete c.strokeText, delete c.measureText;
+      }
+    };
+    let d2 = Bs.prototype.draw;
+    Bs.prototype.draw = function(T) {
+      let segs = this.segs;
+      if (!segs || !this.motifs) return d2.call(this, T);
+      this.nvzDurOn ?? (this.nvzDurOn = segs.some(s => s.fx?.wmDur != null));
+      if (!this.nvzDurOn) return d2.call(this, T);
+      let saved = new Map;
+      for (let k = 0; k < this.motifs.length; k++) {
+        let m = this.motifs[k],
+          d = segs[k]?.fx?.wmDur;
+        if (!m || d == null || T < this.starts[k] || T >= this.ends[k]) continue;
+        saved.has(m) || saved.set(m, Se[m]), Se[m] = d;
+      }
+      try {
+        return d2.call(this, T);
+      } finally {
+        for (let [m, v] of saved) v === void 0 ? delete Se[m] : Se[m] = v;
+      }
+    };
+  }
+  // lit les filigranes du montage : motif de chaque plan et textes qu'il dessine
+  var nvzWmCache = new WeakMap;
+
+  function nvzWmScan(plan) {
+    let use = plan.segments.filter(s => s.duration > .1),
+      sig = use.map(s => `${s.kind}:${s.fx?.motif ?? "?"}:${s.when ?? ""}:${s.fx?.chap?.name ?? ""}:${s.phase ?? ""}`).join("|") + (plan.fx?.seed ?? ""),
+      hit = nvzWmCache.get(plan);
+    if (hit && hit.sig === sig) return hit.res;
+    let res = new Map;
+    try {
+      let W = 320,
+        H = Math.max(2, Math.round(W * (plan.output?.height || 1080) / (plan.output?.width || 1920))),
+        starts = [],
+        ends = [],
+        at = 0;
+      use.forEach((s, k) => {
+        starts.push(at), ends.push(at + s.duration), at += s.duration - (k < use.length - 1 ? s.next?.duration ?? 0 : 0);
+      });
+      let ov = new NvzOverlay({
+          ...plan,
+          segments: use
+        }, W, H, starts, ends, []),
+        c = ov.ctx,
+        P = CanvasRenderingContext2D.prototype;
+      nvzWmRaw = !0;
+      use.forEach((s, k) => {
+        let m = ov.motifs[k],
+          info = {
+            motif: m,
+            texts: new Map
+          };
+        res.set(s, info);
+        if (!m || s.kind === "title") return;
+        let rec = x => {
+          let v = String(x ?? "");
+          v.trim() && !info.texts.has(nvzDigitKey(v)) && info.texts.set(nvzDigitKey(v), v);
+        };
+        c.fillText = function(x, ...a) {
+          return rec(x), P.fillText.call(this, x, ...a);
+        }, c.strokeText = function(x, ...a) {
+          return rec(x), P.strokeText.call(this, x, ...a);
+        };
+        let D = Se[m] ?? s.duration;
+        for (let lt of [.15, .4, .8, 1.3, 2, 3]) {
+          if (lt >= Math.min(D, s.duration)) break;
+          ov.T = starts[k] + lt;
+          try {
+            c.save(), ov.motif(m, lt, s.duration, 1, 0, oi((ov.seed + 1) * 7919 + k * 104729)), c.restore();
+          } catch (e) {
+            c.restore();
+          }
+        }
+        delete c.fillText, delete c.strokeText;
+      });
+    } catch (e) {
+      console.warn("NVZ : lecture des filigranes impossible", e);
+    } finally {
+      nvzWmRaw = !1;
+    }
+    nvzWmCache.set(plan, {
+      sig,
+      res
+    });
+    return res;
+  }
+  // fige le filigrane de chaque plan (sinon modifier un plan pourrait changer ceux des suivants)
+  function nvzWmFreeze(plan) {
+    let res = nvzWmScan(plan);
+    for (let [s, info] of res) s.kind !== "title" && !(s.fx && "motif" in s.fx) && (s.fx = {
+      ...s.fx ?? {},
+      motif: info.motif || "none"
+    });
+    return res;
+  }
+  var nvzWmOpen = new WeakSet;
+
+  function nvzWmEditor(s, info) {
+    let fx = s.fx,
+      m = info.motif,
+      name = Yi[m] ?? m,
+      segD = Math.round(s.duration * 10) / 10,
+      defD = Math.min(nvzSe0[m] ?? segD, segD),
+      dur = Math.min(fx.wmDur ?? defD, segD),
+      box = $("details", {
+        class: "nvz-wm",
+        open: nvzWmOpen.has(s),
+        ontoggle: () => box.open ? nvzWmOpen.add(s) : nvzWmOpen.delete(s)
+      }),
+      changed = () => {
+        pt(), sum.textContent = label();
+      },
+      label = () => {
+        let txt = [...info.texts.entries()].map(([k, v]) => fx.wmTexts?.[k] ?? v).filter(Boolean)[0];
+        return `🏷️ Filigrane : ${name}${txt ? ` · « ${txt.length > 26 ? txt.slice(0, 25) + "…" : txt} »` : ""}`;
+      },
+      sum = $("summary", {}, label()),
+      out = $("span", {
+        class: "dur-val"
+      }, `${dur.toFixed(1)} s`);
+    box.append(sum);
+    let k = 0;
+    for (let [key, sample] of info.texts) {
+      k++;
+      box.append($("label", {}, info.texts.size > 1 ? `Texte ${k}` : "Texte du filigrane", $("input", {
+        type: "text",
+        maxlength: 60,
+        value: fx.wmTexts?.[key] ?? sample,
+        placeholder: "Vide = texte masqué",
+        oninput: e => {
+          let v = e.target.value;
+          fx.wmTexts = fx.wmTexts ?? {}, v === sample ? delete fx.wmTexts[key] : fx.wmTexts[key] = v, Object.keys(fx.wmTexts).length || delete fx.wmTexts, changed();
+        }
+      })));
+    }
+    info.texts.size && box.append($("div", {
+      class: "hint"
+    }, "Corrige ou efface un texte faux (date, lieu, chapitre…). Vide = rien n’est écrit."));
+    box.append($("label", {}, "Durée du filigrane", $("span", {
+      class: "nvz-dur"
+    }, $("input", {
+      type: "range",
+      min: .5,
+      max: Math.max(.6, segD),
+      step: .1,
+      value: dur,
+      oninput: e => {
+        let v = Math.round(Number(e.target.value) * 10) / 10;
+        Math.abs(v - defD) < .05 ? delete fx.wmDur : fx.wmDur = v, out.textContent = `${v.toFixed(1)} s`, pt();
+      }
+    }), out)));
+    return box;
+  }
+
+  // V4. Aperçu animé des écrans titres dans les retouches.
+  function nvzTitlePreview(s, i) {
+    let cv = $("canvas", {
+        class: "nvz-tv-pv",
+        width: 480,
+        height: 270
+      }),
+      p = C.plan,
+      ow = p?.output?.width || 1920,
+      oh = p?.output?.height || 1080;
+    oh > ow && (cv.width = 216, cv.height = 384);
+    let x = cv.getContext("2d"),
+      t0 = performance.now(),
+      run = now => {
+        if (!cv.isConnected) return;
+        let d = Math.max(1, s.duration || 2),
+          t = ((now - t0) / 1e3) % (d + .6);
+        if (t <= d) try {
+          x.save(), x.clearRect(0, 0, cv.width, cv.height), nvzTitleDraw(s, x, cv.width, cv.height, t, {
+            tin: 0,
+            tout: 0,
+            outro: s.outro,
+            text: s.text ?? "",
+            accent: p?.fx?.accent ?? "#E2B04A",
+            variant: St.indexOf(s.tvar) >= 0 ? St.indexOf(s.tvar) : i,
+            index: i,
+            dur: d
+          }), x.restore();
+        } catch (e) {
+          x.restore();
+        }
+        requestAnimationFrame(run);
+      };
+    requestAnimationFrame(() => requestAnimationFrame(run));
+    return cv;
+  }
+
+  // V5. Agrandir l'image d'un plan ou d'un fichier importé.
+  function nvzZoom(path, kind, at, thumb) {
+    let url = "";
+    try {
+      url = path ? Pe.mediaUrl(path) : "";
+    } catch {}
+    let close = () => {
+        box.remove(), document.removeEventListener("keydown", esc);
+      },
+      esc = e => e.key === "Escape" && close(),
+      media;
+    if (kind === "video" && url) {
+      media = $("video", {
+        src: url,
+        controls: !0,
+        autoplay: !0,
+        class: "nvz-zoom-m"
+      }), media.setAttribute("playsinline", ""), media.muted = !0, media.addEventListener("loadedmetadata", () => {
+        at > 0 && at < media.duration && (media.currentTime = at);
+      }, {
+        once: !0
+      });
+    } else media = $("img", {
+      src: url || thumb || "",
+      alt: "",
+      class: "nvz-zoom-m"
+    });
+    media.addEventListener("error", () => {
+      thumb && media.tagName === "VIDEO" ? media.replaceWith($("img", {
+        src: thumb,
+        alt: "",
+        class: "nvz-zoom-m"
+      })) : thumb && media.src !== thumb && (media.src = thumb);
+    });
+    let box = $("div", {
+      class: "nvz-zoom",
+      role: "dialog",
+      "aria-label": "Aperçu agrandi",
+      onclick: e => e.target === box && close()
+    }, media, $("div", {
+      class: "nvz-zoom-cap"
+    }, da(path ?? "")), $("button", {
+      type: "button",
+      class: "icon-btn nvz-zoom-x",
+      "aria-label": "Fermer",
+      onclick: close
+    }, "✕"));
+    document.body.append(box), document.addEventListener("keydown", esc);
+  }
+
+  // V6. Retouches : écran titre, effets de texte, filigranes, agrandissement.
+  {
+    let M1 = Mt;
+    Mt = function() {
+      let p = C.plan;
+      p && nvzTvAssign(p.segments);
+      let wm = null;
+      try {
+        wm = p ? nvzWmFreeze(p) : null;
+      } catch (e) {
+        console.warn(e);
+      }
+      M1();
+      let list = T("segments"),
+        segs = p?.segments;
+      if (!list || !segs) return;
+      [...list.children].forEach((li, i) => {
+        let s = segs[i];
+        if (!s) return;
+        let th = li.querySelector("img.thumb");
+        th && (th.classList.add("nvz-zoomable"), th.title = "Agrandir", th.addEventListener("click", () => nvzZoom(s.source, s.kind, s.in ?? 0, th.src)));
+        if (s.kind === "title") {
+          let more = li.querySelector(".nvz-more");
+          if (more) {
+            let pvBox = $("div", {
+                class: "nvz-tv-box"
+              }),
+              showPv = () => {
+                pvBox.replaceChildren(), more.open && pvBox.append(nvzTitlePreview(s, i));
+              },
+              pv = more.querySelector(".nvz-font-pv"),
+              paint = () => {
+                pv && (pv.className = "nvz-font-pv" + (s.textFx ? " nvz-tfx-" + s.textFx : ""));
+              };
+            paint();
+            let fxSel = nvzSel("Effet sur le texte", nvzTFxNames, s.textFx ?? "", v => {
+                v ? s.textFx = v : delete s.textFx, paint(), pt(), showPv();
+              }),
+              tvSel = s.outro ? "" : nvzSel("Écran titre", nvzTvNames, s.tvar ?? "", v => {
+                s.tvar = v, pt(), showPv();
+              });
+            more.querySelector("summary").textContent = "🎨 Écran, police, couleur, effets";
+            let after = more.querySelector("summary");
+            tvSel && after.after(tvSel), more.append(fxSel);
+            more.insertBefore(pvBox, more.children[1]);
+            more.addEventListener("toggle", showPv), showPv();
+            s.fxIn || s.fxOut ? tvSel && tvSel.append($("span", {
+              class: "hint"
+            }, "Avec un effet d’entrée ou de sortie choisi, le titre passe en mise en page simple.")) : "";
+          }
+          return;
+        }
+        let ed = li.querySelector(".nvz-text");
+        if (ed && s.overlay) {
+          let o = s.overlay,
+            pv = ed.querySelector(".nvz-font-pv"),
+            paint = () => {
+              pv && (pv.className = "nvz-font-pv" + (o.fx ? " nvz-tfx-" + o.fx : ""));
+            };
+          paint();
+          let fxSel = nvzSel("Effet sur le texte", nvzTFxNames, o.fx ?? "", v => {
+              v ? o.fx = v : delete o.fx, paint(), pt();
+            }),
+            ref = [...ed.children].find(c => /Effet d’entrée/.test(c.textContent));
+          ref ? ed.insertBefore(fxSel, ref) : ed.append(fxSel);
+        }
+        let info = wm?.get(s);
+        if (info?.motif && s.fx) {
+          let bar = li.querySelector(".nvz-adds");
+          li.insertBefore(nvzWmEditor(s, info), bar ?? null);
+        }
+      });
+    };
+  }
+  // fichiers importés : loupe pour voir le fichier en grand
+  {
+    let ma0 = ma;
+    ma = function(...a) {
+      let r = ma0.apply(this, a);
+      try {
+        let items = Ii();
+        [...T("files").children].forEach((el, k) => {
+          let f = items[k];
+          if (!f || f.kind === "other" || el.querySelector(".nvz-loupe")) return;
+          el.append($("button", {
+            type: "button",
+            class: "nvz-loupe",
+            title: "Voir en grand",
+            "aria-label": "Voir en grand",
+            onclick: e => {
+              e.stopPropagation();
+              let im = el.querySelector(".pic img");
+              nvzZoom(f.path, f.kind, 0, im?.src);
+            }
+          }, "🔍"));
+        });
+      } catch (e) {
+        console.warn(e);
+      }
+      return r;
+    };
+  }
+  // écrans titres choisis avant le premier rendu (pour qu'ils restent les mêmes ensuite)
+  {
+    let hi0 = hi;
+    hi = function(e, ...a) {
+      try {
+        nvzTvAssign(e?.segments), e?.segments && nvzWmFreeze(e);
+      } catch (x) {
+        console.warn(x);
+      }
+      return hi0(e, ...a);
+    };
+  }
+
+  // V7. Vidéo prête : la première image s'affiche tout de suite dans le lecteur.
+  function nvzPoster() {
+    let v = T("player"),
+      p = C.plan;
+    if (!v) return;
+    v.removeAttribute("poster");
+    let segs = p?.segments ?? [],
+      th = segs.find(s => s.kind !== "title" && s.thumbnail)?.thumbnail,
+      first = segs[0],
+      at = first?.kind === "title" ? Math.min(1.6, Math.max(.4, first.duration * .6)) : .5,
+      done = !1,
+      fall = setTimeout(() => {
+        !done && th && (v.poster = Pe.mediaUrl(th));
+      }, 4e3),
+      g = document.createElement("video");
+    // une copie cachée du lecteur va chercher une image parlante (titre déjà affiché), sans déplacer la lecture
+    g.muted = !0, g.preload = "auto", g.setAttribute("playsinline", ""), g.src = v.src;
+    let end = () => {
+      g.removeAttribute("src");
+      try {
+        g.load();
+      } catch {}
+    };
+    g.addEventListener("loadeddata", () => {
+      g.currentTime = Math.min(at, Math.max(0, (g.duration || 1) - .1));
+    }, {
+      once: !0
+    });
+    g.addEventListener("seeked", () => {
+      try {
+        let w = g.videoWidth,
+          h = g.videoHeight,
+          c = document.createElement("canvas"),
+          k = Math.min(1, 960 / Math.max(w, h));
+        c.width = Math.round(w * k), c.height = Math.round(h * k), c.getContext("2d").drawImage(g, 0, 0, c.width, c.height), v.poster = c.toDataURL("image/jpeg", .85), done = !0, clearTimeout(fall);
+      } catch (e) {}
+      end();
+    }, {
+      once: !0
+    });
+    g.addEventListener("error", end, {
+      once: !0
+    });
+  } {
+    let nr1 = nr;
+    nr = function(...a) {
+      let r = nr1.apply(this, a);
+      try {
+        nvzPoster();
+      } catch (e) {
+        console.warn(e);
+      }
+      return r;
+    };
+  }
+
 /Android/i.test(navigator.userAgent) && (document.getElementById("share-hint").hidden = !1);
 yo().then(() => {
   nvzMusicButtons();

@@ -26,7 +26,7 @@
     'Envoyer de petites vignettes à Gemini (meilleur choix des plans)': ['L’IA voit des miniatures de tes images pour mieux choisir. Décoché, elle ne reçoit que du texte.', 'La pertinence du choix des plans et ce qui sort de ton appareil.'],
     'Résolution': ['La finesse de l’image. 1080p est plus net, 720p est plus rapide et plus léger.', 'La netteté et le poids de la vidéo créée.'],
     'Qualité': ['« Maximale » garde plus de détails mais le rendu est plus long.', 'La netteté, le poids du fichier et le temps de création.'],
-    'Retouches': ['Pour chaque plan : ↑ ↓ le déplacent, ✕ le supprime, 🔊/🔇 garde ou coupe son son, ✨ ouvre ses effets. Sur un titre, tu changes le texte et sa durée.', 'Le plan concerné. Touche ensuite « Appliquer les retouches ».'],
+    'Retouches': ['Pour chaque plan : ↑ ↓ le déplacent, ✕ le supprime, 🔊/🔇 garde ou coupe son son, ✨ ouvre ses effets, 🏷️ corrige le texte de son filigrane. Touche l’image d’un plan pour la voir en grand. Sur un titre, tu changes le texte, sa durée et son écran.', 'Le plan concerné. Touche ensuite « Appliquer les retouches ».'],
     'Entrée': ['L’animation avec laquelle le plan arrive.', 'Le début de ce plan seulement.'],
     'Filigrane': ['Une décoration animée posée par-dessus l’image (confettis, étincelles…).', 'Ce plan seulement.'],
     'Lumière': ['Un voile de lumière colorée, comme un reflet de soleil.', 'Les couleurs de ce plan seulement.'],
@@ -42,6 +42,14 @@
     'Opacité': ['Plus la valeur est basse, plus la signature est transparente.', 'La signature de fin et le logo discret.'],
     'Durée signature': ['Combien de temps dure l’animation de la signature.', 'La signature de fin uniquement.'],
     'Logo discret pendant tout le film': ['Affiche ta signature en petit pendant le film.', 'Les plans du film, hors écrans titres.'],
+    'Écran titre': ['La mise en page et l’animation de l’écran titre (affiche, polaroid, rideau, néon…). L’aperçu juste au-dessus montre le résultat.', 'Ce titre seulement.'],
+    'Effet sur le texte': ['Un effet qui dure tant que le texte est affiché : néon, doré, arc-en-ciel, vague, battement…', 'Ce titre ou ce texte seulement.'],
+    'Texte du filigrane': ['Le texte écrit par le filigrane (date, coordonnées, annotation, chapitre…). Corrige-le s’il est faux, ou vide-le pour ne rien écrire.', 'Le filigrane de ce plan.'],
+    'Texte 1': ['Premier texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
+    'Texte 2': ['Deuxième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
+    'Texte 3': ['Troisième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
+    'Texte 4': ['Quatrième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
+    'Durée du filigrane': ['Combien de temps le filigrane reste à l’écran, dans la limite de la durée du plan.', 'Le filigrane de ce plan.'],
   };
 
   const css = document.createElement('style');

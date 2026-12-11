@@ -669,6 +669,9 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 @font-face { font-family: 'NVZ Poster'; src: url('fonts/anton.ttf') format('truetype'); font-display: swap; }
 
 @media (max-width: 640px) {
+  /* Barre du haut : « NVZ » suffit, « Video editor » n'apporte rien et se faisait couper */
+  .topbar .brand b { display: none; }
+
   /* ================= AFFICHE DE VOYAGE =================
      Une affiche de train pour la Côte : ciel, mer, sable, soleil, gros titre droit. */
   body[data-mlook='affiche'] {

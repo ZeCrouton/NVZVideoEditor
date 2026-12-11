@@ -36,7 +36,7 @@
     setupTaps();
     setupKeyboard();
     setupThemeColor();
-    for (const [n, f] of [['icons', setupIcons], ['summaries', setupSummaries], ['render', setupRender], ['arrive', setupArrive], ['haptics', setupHaptics]]) {
+    for (const [n, f] of [['icons', setupIcons], ['summaries', setupSummaries], ['render', setupRender], ['arrive', setupArrive], ['haptics', setupHaptics], ['fxpreview', setupFxPreview]]) {
       try { f(); } catch (e) { console.warn('[mobile] ' + n, e); }
     }
   }
@@ -704,6 +704,154 @@
     mq.addEventListener('change', () => { syncOptions(); apply(); });
     syncOptions();
     apply();
+  }
+
+  /* ---------------- Retouches : aperçu en direct d'un plan modifié ----------------
+     Dès qu'un plan est changé (effet, filigrane, lumière, entrée, transition…), l'appli rend
+     ce plan seul, en petit et sans son, avec son propre moteur (window.nvz.rerender) dans un
+     fichier à part : le film n'est pas touché tant qu'on n'appuie pas sur « Appliquer ».
+     Même chose pour l'habillage (filtre, signature, générique) : aperçu de la fin du film. */
+  function setupFxPreview() {
+    const api = window.nvz, eng = window.nvzEngine;
+    const view = $('#view-result'), list = $('#segments');
+    if (!api || typeof api.rerender !== 'function' || !eng || !view || !list) return;
+    const OUT = { seg: 'nvz-out:/nvz-apercu-plan.mp4', hab: 'nvz-out:/nvz-apercu-fin.mp4' };
+    const keyOf = (o) => { try { return JSON.stringify(o, (k, v) => (k === 'thumbnail' ? undefined : v)); } catch { return ''; } };
+    const plan = () => eng.plan;
+    const HAB = (p) => keyOf([p.fx, p.look, p.effects, p.signature, p.segments.filter((x) => x.kind === 'title').slice(-1)]);
+
+    // État de référence : le film tel qu'il a été rendu la dernière fois
+    let base = new WeakMap(), baseHab = '';
+    const snapshot = () => {
+      const p = plan(); base = new WeakMap(); baseHab = '';
+      if (!p) return;
+      for (const s of p.segments) base.set(s, keyOf(s));
+      baseHab = HAB(p);
+    };
+
+    // Lecteur d'aperçu (un seul, déplacé là où il faut)
+    const mk = (cls) => {
+      const box = document.createElement('div');
+      box.className = 'm-fxpv ' + cls;
+      box.innerHTML = '<video muted loop playsinline autoplay></video><span class="m-fxpv-tag">Aperçu</span>';
+      const v = box.querySelector('video');
+      v.muted = true;
+      return box;
+    };
+    const segBox = mk('m-fxpv-seg'), habBox = mk('m-fxpv-hab');
+    const show = (box, host, before) => {
+      if (box.parentNode !== host || (before && box.nextSibling !== before)) host.insertBefore(box, before || null);
+      const v = box.querySelector('video');
+      if (v.getAttribute('src') && v.paused) v.play().catch(() => {});
+    };
+    const hide = (box) => { box.parentNode?.classList?.remove('m-has-pv'); box.remove(); };
+
+    // File d'attente : un rendu à la fois, le dernier demandé gagne
+    let busy = false, want = null, held = [];
+    const shown = { seg: '', hab: '' };
+    const release = () => { const h = held; held = []; for (const f of h) f(); };
+    async function run() {
+      if (busy || !want) return;
+      const job = want; want = null; busy = true;
+      job.box.classList.add('m-busy'); job.box.querySelector('.m-fxpv-tag').textContent = 'Calcul de l’aperçu…';
+      try {
+        await api.rerender(job.plan, OUT[job.kind]);
+        const v = job.box.querySelector('video');
+        v.src = api.mediaUrl(OUT[job.kind]);
+        v.play().catch(() => {});
+        shown[job.kind] = job.key;
+      } catch (e) {
+        shown[job.kind] = job.key; // pas de nouvel essai en boucle : le prochain changement relancera
+        if (!/déjà en cours/.test(String(e?.message || e))) console.warn('[mobile] aperçu', e);
+      } finally {
+        job.box.classList.remove('m-busy'); job.box.querySelector('.m-fxpv-tag').textContent = job.kind === 'hab' ? 'Aperçu de la fin' : 'Aperçu';
+        busy = false;
+        if (held.length) { want = null; release(); } else if (want) run(); else schedule();
+      }
+    }
+
+    const outSize = (o) => {
+      const w = o?.width || 1920, h = o?.height || 1080, k = 360 / Math.min(w, h);
+      return { ...o, width: Math.round((w * k) / 2) * 2, height: Math.round((h * k) / 2) * 2 };
+    };
+    const clone = (x) => { const c = JSON.parse(JSON.stringify(x, (k, v) => (k === 'thumbnail' ? undefined : v))); return c; };
+    const segPlan = (p, i) => {
+      const s = clone(p.segments[i]), nx = p.segments[i + 1];
+      const segs = [s];
+      if (s.next && s.next.type && s.next.type !== 'cut' && nx) { // montrer aussi la transition
+        const n = clone(nx); n.duration = Math.min(n.duration, 1.2); n.out = (n.in ?? 0) + n.duration; delete n.next; segs.push(n);
+      } else delete s.next;
+      return { ...clone({ ...p, segments: [] }), segments: segs, output: outSize(p.output), music: undefined, signature: undefined, totalDuration: segs.reduce((a, x) => a + x.duration, 0) };
+    };
+    const endPlan = (p) => {
+      const all = p.segments, segs = [];
+      let k = all.length - 1;
+      while (k >= 0 && all[k].kind === 'title') k--;
+      if (k >= 0) { const c = clone(all[k]); c.duration = Math.min(c.duration, 2); c.out = (c.in ?? 0) + c.duration; segs.push(c); }
+      for (let j = k + 1; j < all.length; j++) segs.push(clone(all[j]));
+      if (!segs.length) return null;
+      return { ...clone({ ...p, segments: [] }), segments: segs, output: outSize(p.output), music: undefined, totalDuration: segs.reduce((a, x) => a + x.duration, 0) };
+    };
+
+    // Le plan en cours : celui affiché en « plan par plan », sinon celui dont les effets sont ouverts
+    const current = () => {
+      const lis = [...list.children];
+      let li = lis.find((x) => x.classList.contains('m-cur') && list.closest('.m-planmode'));
+      if (!li) li = lis.find((x) => x.classList.contains('fx-open'));
+      return li ? { li, i: lis.indexOf(li) } : null;
+    };
+
+    function check() {
+      const p = plan();
+      if (held.length || !$('#progress')?.classList.contains('hidden')) return; // le film va être (ou est) rendu : on attend
+      if (!mq.matches || view.classList.contains('hidden') || !p || list.closest('.card')?.classList.contains('folded')) { hide(segBox); hide(habBox); return; }
+      // Plan
+      const cur = current(), s = cur && p.segments[cur.i];
+      if (s && s.kind !== 'title' && base.has(s) && base.get(s) !== keyOf(s)) {
+        const key = keyOf([s, s.next && p.segments[cur.i + 1], p.fx, p.look, p.effects]);
+        const th = cur.li.querySelector(':scope > .thumb');
+        cur.li.classList.add('m-has-pv');
+        show(segBox, cur.li, th || cur.li.firstChild);
+        if (shown.seg !== key && !(want && want.key === key)) { want = { kind: 'seg', key, box: segBox, plan: segPlan(p, cur.i) }; run(); }
+      } else hide(segBox);
+      // Habillage
+      const hab = $('#nvz-habillage');
+      if (hab && hab.open && baseHab && HAB(p) !== baseHab) {
+        const key = 'hab' + HAB(p), sum = hab.querySelector(':scope > summary');
+        show(habBox, hab, sum ? sum.nextSibling : hab.firstChild);
+        const ep = shown.hab !== key && !(want && want.key === key) && endPlan(p);
+        if (ep) { want = want && want.kind === 'seg' ? want : { kind: 'hab', key, box: habBox, plan: ep }; run(); }
+      } else hide(habBox);
+    }
+    let t = 0;
+    const schedule = () => { clearTimeout(t); t = setTimeout(check, 650); };
+
+    // Ce qui peut changer un plan ou l'habillage
+    view.addEventListener('input', schedule, true);
+    view.addEventListener('change', schedule, true);
+    view.addEventListener('click', schedule, true);
+    new MutationObserver((ms) => {
+      if (ms.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n === segBox || n === habBox) && m.type === 'childList')) return;
+      schedule();
+    }).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open'] });
+
+    // Nouveau film rendu (création ou « Appliquer ») : nouvelle référence, aperçus effacés
+    const player = $('#player');
+    const reset = () => { snapshot(); shown.seg = shown.hab = ''; hide(segBox); hide(habBox); };
+    if (player) new MutationObserver(reset).observe(player, { attributes: true, attributeFilter: ['src'] });
+    const apply = $('#btn-apply');
+    if (apply) new MutationObserver(() => { if (apply.disabled) reset(); }).observe(apply, { attributes: true, attributeFilter: ['disabled'] });
+    snapshot();
+
+    // Pendant un aperçu, « Appliquer » et « Créer » attendent la fin (sinon l'appli refuserait)
+    document.addEventListener('click', (e) => {
+      if (!busy) return;
+      const b = e.target.closest?.('#btn-apply, #btn-create');
+      if (!b) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      want = null;
+      held.push(() => b.click());
+    }, true);
   }
 
   /* ---------------- Icône de l'appli : la nouvelle, sur téléphone seulement ----------------

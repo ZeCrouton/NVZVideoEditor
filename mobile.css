@@ -672,6 +672,23 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   /* Barre du haut : « NVZ » suffit, « Video editor » n'apporte rien et se faisait couper */
   .topbar .brand b { display: none; }
 
+  /* Retouches : aperçu en direct d'un plan modifié ou de la fin du film (mobile.js) */
+  .m-fxpv { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; flex: 1 1 100%; }
+  .m-fxpv video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .m-fxpv-tag {
+    position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
+    background: rgba(0, 0, 0, 0.62); color: #fff; font: 600 11.5px/1 var(--font); pointer-events: none;
+  }
+  .m-fxpv-tag::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; }
+  .m-fxpv.m-busy .m-fxpv-tag::before { background: #fff; animation: m-blink 0.8s ease-in-out infinite alternate; }
+  .m-fxpv.m-busy video { opacity: 0.55; }
+  @keyframes m-blink { from { opacity: 0.25; } to { opacity: 1; } }
+  .m-fxpv:not(.m-busy) .m-fxpv-tag { animation: m-tagout 0.4s ease 2s forwards; }
+  @keyframes m-tagout { to { opacity: 0; } }
+  .seg.m-has-pv > .thumb { display: none !important; }
+  .seg:not(.m-cur) > .m-fxpv, .seg.fx-open > .m-fxpv { order: -1; margin-bottom: 8px; }
+  .nvz-hab > .m-fxpv-hab { margin: 4px 0 12px; }
+
   /* ================= AFFICHE DE VOYAGE =================
      Une affiche de train pour la Côte : ciel, mer, sable, soleil, gros titre droit. */
   body[data-mlook='affiche'] {

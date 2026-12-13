@@ -1991,7 +1991,7 @@ Hs = function (e) {
 // ---------- Q. Durée « Auto » : la musique couvre toujours tout le montage ----------
 function nvzFitMusic(plan, max) {
   let p = wr(plan);
-  if (!(max > 3) || p.totalDuration <= max) return p;
+  if (!(max > 3) || p.totalDuration <= max || p.segments.some(s => s.manual)) return p;
   let segs = p.segments, removed = 0, min = s => Math.max(.6, s.duration * .75);
   for (;;) {
     let over = mn(segs) - max;
@@ -4938,6 +4938,49 @@ async function nvzReceiveShare() {
     pv.nvzObs?.disconnect(), pv.nvzObs = new MutationObserver(split), pv.nvzObs.observe(pv, {
       childList: !0
     });
+  }
+  // V6 bis. Temps d'affichage réglable pour chaque plan (photo ou vidéo).
+  {
+    let M2 = Mt, lengths = new Map, sec = v => `${v.toFixed(1)} s`;
+    Mt = function () {
+      M2();
+      let list = T("segments"), segs = C.plan?.segments;
+      if (!list || !segs) return;
+      [...list.children].forEach((li, i) => {
+        let s = segs[i], info = li.querySelector(".info");
+        if (!s || s.kind === "title" || !info) return;
+        let video = s.kind === "video", rate = s.speed > 0 ? s.speed : 1, start = s.nvzIn ?? s.in ?? 0,
+          out = $("span", { class: "dur-val" }, sec(s.duration)), meta = info.querySelector(".meta"),
+          input = $("input", { type: "range", min: .5, step: .1 });
+        let limit = max => { input.max = Math.max(.5, Math.floor(max * 10) / 10, s.duration), input.value = s.duration; };
+        // une vidéo ne peut pas durer plus longtemps que son fichier
+        let fit = full => limit(Math.min(30, full / rate));
+        limit(video ? s.duration : 15);
+        if (video) {
+          let full = lengths.get(s.source);
+          if (full) fit(full);
+          else try {
+            let v = document.createElement("video");
+            v.preload = "metadata", v.muted = !0;
+            v.onloadedmetadata = () => { isFinite(v.duration) && (lengths.set(s.source, v.duration), fit(v.duration)), v.removeAttribute("src"), v.load(); };
+            v.src = Pe.mediaUrl(s.source);
+          } catch (e) { console.warn(e); }
+        }
+        input.addEventListener("input", () => {
+          let d = Math.round(Number(input.value) * 10) / 10, before = sec(s.duration);
+          s.duration = d, s.manual = !0;
+          if (video) {
+            let full = lengths.get(s.source);
+            s.nvzIn = start;
+            // trop près de la fin du fichier : le plan commence un peu plus tôt
+            s.in = full ? Math.max(0, Math.min(start, full - d * rate)) : start;
+          }
+          s.out = (s.in ?? 0) + d * rate, out.textContent = sec(d), meta && (meta.textContent = meta.textContent.replace(before, sec(d))), pt();
+        });
+        input.addEventListener("change", () => Mt());
+        info.append($("label", { class: "dur-row" }, $("span", {}, "Temps d’affichage"), input, out));
+      });
+    };
   }
   // V7. Vidéo prête : la première image s'affiche tout de suite dans le lecteur.
   function nvzPoster() {

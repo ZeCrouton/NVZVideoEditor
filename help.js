@@ -35,6 +35,7 @@
     'Filtre couleur': ['Change l’ambiance des couleurs (chaud, doux, noir et blanc…).', 'Les couleurs du film.'],
     'Générique de fin': ['Choisit la présentation du dernier écran.', 'Le carton de fin du film.'],
     'Texte du carton de fin': ['Le texte écrit sur le dernier écran (3 lignes maximum).', 'Le carton de fin du film.'],
+    'Temps d’affichage': ['Combien de temps ce plan reste à l’écran. Le montage ne sera alors plus raccourci pour suivre la musique.', 'Ce plan, et la durée totale du film.'],
     'Signature de fin': ['L’animation de ta signature (nom ou logo). « Aucune » la retire de la fin.', 'Les dernières secondes du film.'],
     'Style du logo': ['La forme dessinée à côté de ton texte : badge, anneau ou rien (texte seul).', 'La signature de fin et le logo discret.'],
     'Texte de la signature': ['Le nom écrit dans ta signature.', 'La signature de fin et le logo discret.'],

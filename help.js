@@ -34,6 +34,7 @@
     'Transition suivante': ['La façon de passer à l’image d’après. « Coupe franche » = sans effet.', 'Le passage entre ce plan et le suivant.'],
     'Filtre couleur': ['Change l’ambiance des couleurs (chaud, doux, noir et blanc…).', 'Les couleurs du film.'],
     'Générique de fin': ['Choisit la présentation du dernier écran.', 'Le carton de fin du film.'],
+    'Texte du carton de fin': ['Le texte écrit sur le dernier écran (3 lignes maximum).', 'Le carton de fin du film.'],
     'Signature de fin': ['L’animation de ta signature (nom ou logo). « Aucune » la retire de la fin.', 'Les dernières secondes du film.'],
     'Style du logo': ['La forme dessinée à côté de ton texte : badge, anneau ou rien (texte seul).', 'La signature de fin et le logo discret.'],
     'Texte de la signature': ['Le nom écrit dans ta signature.', 'La signature de fin et le logo discret.'],

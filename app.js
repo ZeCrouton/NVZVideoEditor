@@ -1087,9 +1087,23 @@ function nvzPanel() {
   let s = p.signature, end = p.segments[p.segments.length - 1], range = (lab, min, max, step, v, fmt, on) => { let o = $("span", { class: "dur-val" }, fmt(v)); return $("label", { class: "nvz-range" }, $("span", {}, lab), $("input", { type: "range", min, max, step, value: v, oninput: e => { let x = Number(e.target.value); o.textContent = fmt(x), on(x); } }), o); };
   let ck = $("input", { type: "checkbox", onchange: e => { s.logo = e.target.checked, ch(); } }); ck.checked = !!s.logo;
   let tx = $("input", { type: "text", maxlength: 32, value: s.text ?? "", placeholder: "Ton nom ou NVZ Video", oninput: e => { s.text = e.target.value, ch(); } });
+  // Texte du carton de fin, synchronisé avec le champ du dernier titre dans la liste des plans.
+  let list = T("segments"), endArea = () => list.lastElementChild?.querySelector("textarea");
+  let endTx = $("textarea", { rows: 2, value: end?.text ?? "", placeholder: "Fin (Entrée = nouvelle ligne)", oninput: () => {
+    let v = endTx.value.split("\n"), last = p.segments[p.segments.length - 1], area = endArea();
+    v.length > 3 && (v = v.slice(0, 3), endTx.value = v.join("\n"));
+    if (last?.kind !== "title") return;
+    area ? (area.value = endTx.value, area.dispatchEvent(new Event("input", { bubbles: !0 }))) : (last.text = endTx.value, pt());
+  } });
+  list.nvzEndSync || (list.nvzEndSync = !0, list.addEventListener("input", e => {
+    let f = document.getElementById("nvz-end-text");
+    f && e.target === endArea() && f.value !== e.target.value && (f.value = e.target.value);
+  }));
+  endTx.id = "nvz-end-text";
   box.replaceChildren($("summary", {}, "🎨 Habillage : filtre, signature, générique"), $("div", { class: "fx-edit nvz-grid" },
     nvzSel("Filtre couleur", nvzGradeNames, p.effects.grade, v => { p.effects.grade = v, pt(); }),
-    end?.kind === "title" ? nvzSel("Générique de fin", nvzOutros, end.outro ?? "classic", v => { v === "classic" ? delete end.outro : end.outro = v; let o = Object.values(nvzOutroText); (end.text === "Fin" || o.includes(end.text)) && nvzOutroText[v] && (end.text = nvzOutroText[v]), pt(), Mt(); }) : "",
+    end?.kind === "title" ? nvzSel("Générique de fin", nvzOutros, end.outro ?? "classic", v => { v === "classic" ? delete end.outro : end.outro = v; let o = Object.values(nvzOutroText); (end.text === "Fin" || o.includes(end.text)) && nvzOutroText[v] && (end.text = nvzOutroText[v]), endTx.value = end.text ?? "", pt(), Mt(); }) : "",
+    end?.kind === "title" ? $("label", {}, "Texte du carton de fin", endTx) : "",
     nvzSel("Signature de fin", nvzSigAnims, s.anim ?? "none", v => { s.anim = v, ch(); }),
     nvzSel("Style du logo", nvzSigLooks, s.look ?? "badge", v => { s.look = v, ch(); }),
     $("label", {}, "Texte de la signature", tx),

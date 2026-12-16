@@ -1734,6 +1734,54 @@ Object.assign(Yi, {
 var nvzGoneMotifs = ["doodle", "sticker"];
 for (let k in Na) Na[k] = Na[k].filter(m => !nvzGoneMotifs.includes(m));
 for (let m of nvzGoneMotifs) delete Yi[m];
+// ---------- Filigranes modernes ----------
+Object.assign(Yi, { ghost: "Texte géant en contour", glass: "Étiquette verre", reveal: "Révélation par barre", bigword: "Mot qui claque" });
+Object.assign(Se, { ghost: 1.8, glass: 2.2, reveal: 1.8, bigword: 1.1 });
+for (let k in Na) Na[k].push("glass", "reveal", ...["mariage", "famille", "love", "nostalgie", "onirique"].includes(k) ? [] : ["ghost", "bigword"]);
+var nvzModernWords = {
+  ghost: ["MOMENTS", "SOUVENIRS", "ENSEMBLE", "ÉVASION", "ÉNERGIE"],
+  glass: ["Un beau moment", "Juste nous", "Ce jour-là", "À garder", "Le bon endroit"],
+  reveal: ["ON Y ÉTAIT", "INOUBLIABLE", "BELLE JOURNÉE", "ENSEMBLE"],
+  bigword: ["WOW", "GO !", "YES !", "ÉNORME", "ENCORE"]
+};
+Object.assign(nvzMotifs, {
+  ghost(t, w, i, s, n) { // grand mot creux qui traverse l'image
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.ghost, w), a = Me(t / .25) * Me((D - t) / .35) * i, txt = nvzWord(this, nvzModernWords.ghost, n), fs = Math.min(l * .32, o * .34), dir = n() < .5 ? 1 : -1;
+    r.font = `400 ${fs}px ${nvzFam("anton")}`, r.textAlign = "center", r.textBaseline = "middle", r.lineJoin = "round", r.lineWidth = u * .45;
+    let x = o / 2 + dir * o * (.22 - .44 * t / D);
+    r.globalAlpha = a * .95, r.strokeStyle = "#FFFFFF", r.strokeText(txt, x, l * .5);
+    r.globalAlpha = a * .55, r.strokeStyle = this.accent, r.strokeText(txt, x + u * 1.2, l * .5 + u * 1.2);
+  },
+  glass(t, w, i, s, n) { // étiquette translucide qui glisse (effet verre)
+    let { ctx: r, w: o, h: l, u } = this, sf = nvzSafe(this), D = Math.min(Se.glass, w), k = tt(Me(t / .45)), a = Me(t / .2) * Me((D - t) / .3) * i, txt = nvzWord(this, nvzModernWords.glass, n), fs = Math.min(l * .045, o * .06);
+    r.font = `600 ${fs}px ${nvzFam("montserrat")}`;
+    let tw = Math.min(r.measureText(txt).width, (sf.r - sf.l) * .7), pw = tw + fs * 2.8, ph = fs * 2.3, x = sf.l - (1 - k) * pw * .6, y = sf.b - ph;
+    r.globalAlpha = a, r.fillStyle = "rgba(255,255,255,0.2)", r.beginPath(), r.roundRect(x, y, pw, ph, ph / 2), r.fill();
+    r.strokeStyle = "rgba(255,255,255,0.65)", r.lineWidth = Math.max(1, u * .2), r.stroke();
+    r.fillStyle = this.accent, r.beginPath(), r.arc(x + fs * 1.1, y + ph / 2, fs * .32 * (1 + .25 * Math.sin(t * 7)), 0, Math.PI * 2), r.fill();
+    r.fillStyle = "#FFFFFF", r.textAlign = "left", r.textBaseline = "middle", r.shadowColor = "rgba(0,0,0,0.5)", r.shadowBlur = u, r.fillText(txt, x + fs * 1.9, y + ph / 2 + fs * .04, tw);
+  },
+  reveal(t, w, i, s, n) { // une barre de couleur balaie et découvre le texte
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.reveal, w), txt = nvzWord(this, nvzModernWords.reveal, n), fs = Math.min(l * .085, o * .1), y = l > o ? l * .68 : l * .76;
+    r.font = `400 ${fs}px ${nvzFam("anton")}`;
+    let tw = Math.min(r.measureText(txt).width, o * .84), x = (o - tw) / 2, pad = fs * .25, inK = at(Me(t / .35)), outK = at(Me((t - .35) / .35));
+    r.globalAlpha = Me((D - t) / .25) * i;
+    if (t >= .35) {
+      r.save(), r.beginPath(), r.rect(x - pad, y - fs, (tw + 2 * pad) * outK, fs * 2), r.clip();
+      r.fillStyle = "#FFFFFF", r.textAlign = "left", r.textBaseline = "middle", r.shadowColor = "rgba(0,0,0,0.6)", r.shadowBlur = u * 1.5, r.fillText(txt, x, y, tw), r.restore();
+    }
+    let from = x - pad + (tw + 2 * pad) * outK, to = x - pad + (tw + 2 * pad) * inK;
+    to > from && (r.fillStyle = this.accent, r.fillRect(from, y - fs * .65, to - from, fs * 1.3));
+  },
+  bigword(t, w, i, s, n) { // mot énorme en zoom avec décalage de couleurs
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.bigword, w), k = tt(Me(t / .22)), a = Me(t / .08) * Me((D - t) / .2) * i, txt = nvzWord(this, nvzModernWords.bigword, n), fs = Math.min(l * .3, o * .26);
+    r.font = `400 ${fs}px ${nvzFam("anton")}`, r.textAlign = "center", r.textBaseline = "middle";
+    let sc = 2.4 - 1.4 * k + .05 * t, d = u * (.6 + 4 * (1 - k)), mw = o * .86;
+    r.translate(o / 2, l / 2), r.rotate(-.05), r.scale(sc, sc);
+    r.globalAlpha = a * .75, r.fillStyle = this.accent, r.fillText(txt, -d, 0, mw), r.fillStyle = this.accent2, r.fillText(txt, d, 0, mw);
+    r.globalAlpha = a, r.fillStyle = "#FFFFFF", r.shadowColor = "rgba(0,0,0,0.45)", r.shadowBlur = u * 2, r.fillText(txt, 0, 0, mw);
+  }
+});
 Object.assign(Se, { onomato: 1, doodle: 1.7, annot: 1.5, streettype: .95, epicchapter: 2.8, eventdate: 3, anamorphic: 1.6, finetype: 3.2, tracking: .9, camzoom: 1.6, autofocus: 1.4, rewind: .8, keyword: 1.2, sticker: 1.6 });
 var nvzFam = k => `'nvz-${k}', ${ti}`;
 var nvzMois = ["JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE"];

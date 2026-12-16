@@ -364,11 +364,13 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   .seg { border-radius: 14px; }
   .seg .nvz-add { min-height: 40px; }
   .seg .nvz-wm summary, .seg .nvz-more summary { min-height: 40px; display: flex; align-items: center; }
-  .seg .nvz-colors button.nvz-sw { width: 34px !important; height: 34px !important; }
+  .seg .nvz-colors button.nvz-sw { width: 40px !important; height: 40px !important; }
   .seg .nvz-colors input[type='color'] { height: 40px !important; }
   [data-theme='bento'] .seg { background: var(--panel-2); border-color: var(--line-2); }
   [data-theme='bento'] .seg .fx-btn.on { background: var(--m-grad); border-color: transparent; color: #fff; }
   [data-theme='bento'] .seg .thumb.title { color: var(--accent-2); }
+
+  .brand.nvz-refresh { min-height: 44px; }
 
   /* ---------- Navigation du bas ---------- */
   .m-nav {
@@ -801,7 +803,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   body[data-mlook='affiche'] #btn-apply:not(:disabled) { background: var(--a-navy); color: #fff; box-shadow: 0 12px 26px -10px rgba(19, 41, 75, 0.55); font-family: var(--font); font-weight: 700; }
   body[data-mlook='affiche'] #btn-apply:disabled { background: var(--panel-2); color: #8a7f68; }
   body[data-mlook='affiche'] .seg { background: #fff; border: 1px solid var(--line); }
-  body[data-mlook='affiche'] .seg .thumb.title { color: var(--a-navy); }
+  body[data-mlook='affiche'] .seg .thumb.title { color: var(--a-navy); background: var(--panel-2); }
   body[data-mlook='affiche'] .m-planmode .seg.m-cur > .thumb { background: var(--panel-2); }
   body[data-mlook='affiche'] .m-planmode .seg.m-cur > .thumb.title {
     font: 400 28px/1 var(--display-m); color: var(--a-navy); letter-spacing: 0.01em;

@@ -1144,10 +1144,40 @@ function nvzSel(label, map, val, on, cls = "") { let s = $("select", { onchange:
     let ef = nvzSel("Effet", { "": "Aucun", ...nvzEffects }, e.fx?.effect ?? "", v => { e.fx = e.fx ?? {}, v ? (e.fx.effect = v, e.fx.seed = e.fx.seed ?? Math.floor(Math.random() * 1e3)) : delete e.fx.effect, n(); });
     let tr = nx ? nvzSel("Transition suivante", nvzTrNames, e.next?.type ?? "cut", v => { if (v === "cut") delete e.next; else { let b = sty?.transitions?.duration ?? .5; e.next = { type: v, duration: e.next?.duration ?? Math.round(Fe(b, .2, .8) * 100) / 100 }; } n(); }) : "";
     let rb = d.querySelector(".fx-rand");
-    return d.insertBefore(ef, rb), tr && d.insertBefore(tr, rb), d;
+    return d.insertBefore(ef, rb), tr && d.insertBefore(tr, rb), nvzWmGroup(d), d;
   };
   let g0 = Gi;
   Gi = function (e) { let s = g0(e), f = e.fx?.effect; return [s, f ? (nvzEffects[f] ?? f).toLowerCase() : ""].filter(Boolean).join(" + "); };
+}
+// filigranes rangés par type : un menu « Type », puis la liste de ce type seulement
+var nvzWmTypes = {
+  "Lumière": "sweep flare rays anamorphic prism streaks halos bokeh",
+  "Étoiles et particules": "confetti sparkle starburst starburst2 starworks meteor hearts petals embers particles constellation dust",
+  "Formes et mouvement": "burst bars slash speed chevrons glitchbars zoomlines halftone equalizer ribbons corners shutter",
+  "Cadres": "framepulse lightframe tiltframe super8",
+  "Caméra et voyage": "brackets hud route topo stamp tach chrono cammarks coords tracking camzoom autofocus rewind",
+  "Mots et dates": "ghost glass reveal bigword keyword onomato annot finetype streettype epicchapter eventdate olddate"
+};
+function nvzWmGroup(d) {
+  let sel = [...d.querySelectorAll("label")].find(l => l.firstChild?.textContent === "Filigrane")?.querySelector("select");
+  if (!sel) return;
+  let cur = sel.value, names = new Map([...sel.querySelectorAll("option")].filter(o => o.value).map(o => [o.value, o.textContent])), types = new Map, seen = new Set;
+  for (let [t, keys] of Object.entries(nvzWmTypes)) {
+    let l = keys.split(" ").filter(k => names.has(k));
+    l.forEach(k => seen.add(k)), l.length && types.set(t, l);
+  }
+  let rest = [...names.keys()].filter(k => !seen.has(k));
+  rest.length && types.set("Autres", rest);
+  let own = [...types.keys()].find(t => types.get(t).includes(cur)) ?? "";
+  let opt = (v, txt) => { let o = document.createElement("option"); return o.value = v, o.textContent = txt, o; };
+  let fill = t => {
+    sel.replaceChildren(opt("", "Aucun"), ...(types.get(t) ?? []).map(k => opt(k, names.get(k))));
+    if (t === own) sel.value = cur;
+    else { let ph = opt("?", "Choisir…"); ph.disabled = !0, sel.prepend(ph), sel.value = "?"; }
+  };
+  let type = $("select", { onchange: e => fill(e.target.value) }, opt("", "Aucun"), ...[...types.keys()].map(t => opt(t, t)));
+  type.value = own, fill(own);
+  sel.parentElement.before($("label", {}, "Type de filigrane", type));
 }
 function nvzPanel() {
   let box = T("nvz-habillage"), p = C.plan;

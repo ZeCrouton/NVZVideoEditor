@@ -1,11 +1,11 @@
 // NVZ Video editor — ergonomie commune téléphone et ordinateur.
-// Seules l'icône de l'appli, la vibration et l'effacement au clavier restent réservés au tactile/téléphone.
+// Seules la vibration et l'effacement au clavier restent réservés au tactile/téléphone.
 // Il ne contient aucune logique de montage : il ne fait qu'utiliser les boutons
 // et les sections existants (repli des volets, « Nouveau montage », plans...).
 (() => {
   'use strict';
   const mq = matchMedia('all'); // même interface sur téléphone et ordinateur
-  const phone = matchMedia('(max-width: 640px)'); // icône de l'appli
+  const phone = matchMedia('(max-width: 640px)'); // manifeste d'installation du téléphone
   const touch = matchMedia('(pointer: coarse)');
   const $ = (s, r = document) => r.querySelector(s);
   const svg = (body, sw = 1.9) =>
@@ -864,21 +864,9 @@
     }, true);
   }
 
-  /* ---------------- Icône de l'appli : la nouvelle, sur téléphone seulement ----------------
-     Sur PC, les liens d'origine (icône verte, manifeste d'origine) sont remis tels quels. */
-  function setupAppIcon() {
-    const links = [
-      ['link[rel="manifest"]', 'manifest-mobile.webmanifest'],
-      ['link[rel="apple-touch-icon"]', 'icons/m-apple-touch-icon.png'],
-      ['link[rel="icon"]', 'icons/m-icon-192.png'],
-    ].map(([sel, mob]) => { const el = $(sel); return el && [el, el.getAttribute('href'), mob]; }).filter(Boolean);
-    const set = () => { for (const [el, pc, mob] of links) { const want = phone.matches ? mob : pc; if (el.getAttribute('href') !== want) el.setAttribute('href', want); } };
-    phone.addEventListener('change', set);
-    set();
-  }
+  if (phone.matches) $('link[rel="manifest"]')?.setAttribute('href', 'manifest-mobile.webmanifest');
 
   // Démarrage (en dernier : toutes les fonctions ci-dessus sont prêtes)
-  try { setupAppIcon(); } catch (e) { console.warn('[mobile] icône', e); }
   try { setupLook(); } catch (e) { console.warn('[mobile] look', e); }
   if (mq.matches) init();
   mq.addEventListener('change', (e) => { if (e.matches) init(); });

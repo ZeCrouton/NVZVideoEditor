@@ -1062,9 +1062,12 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   body #btn-apply:not(:disabled) { left: calc(50% + 8px); }
 }
 
-/* Retouches sur téléphone et tablette : l'aperçu reste en haut pendant qu'on règle les effets */
-@media (max-width: 1099px) {
+/* Retouches : l'aperçu reste en haut pendant qu'on règle les effets (toutes les largeurs) */
+@media all {
   .m-planmode .seg.m-cur.fx-open > .thumb, .seg.fx-open > .m-fxpv, .seg.m-has-pv > .m-fxpv, .nvz-hab[open] > .m-fxpv-hab {
     position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 3; max-height: 38vh; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
   }
+}
+@media (min-width: 1100px) {
+  .m-planmode .seg.m-cur.fx-open > .thumb, .seg.fx-open > .m-fxpv, .seg.m-has-pv > .m-fxpv, .nvz-hab[open] > .m-fxpv-hab { top: 72px; max-height: 46vh; }
 }

@@ -1198,7 +1198,7 @@ function nvzTitleDraw(seg, ctx, w, h, t, opts) {
   let base = ti;
   ti = nvzFontStack(seg.font), nvzSizeK = seg.size || 1;
   try {
-    let o = { ...opts, font: seg.font }, draw = seg.outro ? nvzOutro : ni, tilt = (seg.tilt || 0) * Math.PI / 180, custom = seg.fxIn || seg.fxOut;
+    let o = { ...opts, font: seg.font }, draw = seg.outro ? nvzOutro : ni, tilt = (seg.tilt || 0) * Math.PI / 180, custom = [seg.fxIn, seg.fxOut].some(v => v && v !== "none"); // « Aucun » garde l’écran titre
     if (!custom && !tilt) return nvzStyled(ctx, seg, () => draw(ctx, w, h, t, o));
     let dur = o.dur ?? 2.5, ph = custom ? nvzPhase(t, (o.tin || 0) * .5, dur - (o.tout || 0) * .5, seg.fxIn || "fade", seg.fxOut || "fade") : { kind: "none", q: 0 };
     ctx.save(), Qe(ctx, w, h, t, o, seg.outro ? .65 : .6), ctx.restore();
@@ -4856,16 +4856,17 @@ async function nvzReceiveShare() {
                 v ? s.textFx = v : delete s.textFx, paint(), pt(), showPv();
               }),
               tvSel = s.outro ? "" : nvzSel("Écran titre", nvzTvNames, s.tvar ?? "", v => {
-                s.tvar = v, pt(), showPv();
+                // un effet d’entrée ou de sortie impose la mise en page simple : choisir un écran le retire
+                s.tvar = v, delete s.fxIn, delete s.fxOut, more.querySelectorAll("select").forEach(x => /^Effet (d’entrée|de sortie)/.test(x.parentElement.textContent) && (x.value = "")), pt(), showPv();
               });
             more.querySelector("summary").textContent = "🎨 Écran, police, couleur, effets";
             let after = more.querySelector("summary");
             tvSel && after.after(tvSel), more.append(fxSel);
             more.insertBefore(pvBox, more.children[1]);
             more.addEventListener("toggle", showPv), showPv();
-            s.fxIn || s.fxOut ? tvSel && tvSel.append($("span", {
+            [s.fxIn, s.fxOut].some(v => v && v !== "none") ? tvSel && tvSel.append($("span", {
               class: "hint"
-            }, "Avec un effet d’entrée ou de sortie choisi, le titre passe en mise en page simple.")) : "";
+            }, "Un effet d’entrée ou de sortie remplace cet écran par une mise en page simple.")) : "";
           }
           return;
         }

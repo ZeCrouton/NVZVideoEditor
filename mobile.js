@@ -84,6 +84,8 @@
     document.body.append(nav);
 
     let lockUntil = 0;
+    let picked = 'files';
+    const wide = matchMedia('(min-width: 1100px)');
     function setActive(k) {
       for (const [key, b] of Object.entries(btns)) {
         b.classList.toggle('m-on', key === k);
@@ -99,6 +101,7 @@
       btns.style.classList.toggle('m-done', styleTouched && !!$('.style-card.selected'));
       if (Date.now() < lockUntil) return;
       if (inResult()) return setActive('edit');
+      if (wide.matches) return setActive(picked); // deux colonnes : le défilement ne dit pas où l'on est
       const line = innerHeight * 0.45;
       let k = 'files';
       for (const t of tabs.slice(0, 3)) {
@@ -131,6 +134,7 @@
         unfold(card);
         scrollToEl(card, t.k === 'files');
       }
+      if (t.k !== 'edit') picked = t.k;
       lockUntil = Date.now() + 800;
       setActive(t.k);
       refresh();

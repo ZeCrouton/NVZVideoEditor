@@ -1037,3 +1037,27 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   body .seg .nvz-cine > label:first-child { grid-column: span 2; }
   body[data-theme] .files { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Grand écran (1100 px et plus) : deux colonnes. */
+@media (min-width: 1100px) {
+  :root { --m-col: 1500px; }
+  body .m-nav { left: calc((100% - 760px) / 2); right: calc((100% - 760px) / 2); }
+
+  /* Préparation : aperçu en bandeau, fichiers à gauche, style / options / créer à droite */
+  body[data-theme] #view-new:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; gap: 16px; }
+  body[data-theme] #view-new > * { margin: 0; }
+  body[data-theme] #view-new > .hero { grid-column: 1 / -1; grid-row: 1; }
+  body[data-theme] #view-new > .t-files { grid-column: 1; grid-row: 2 / span 3; }
+  body[data-theme] #view-new > .t-style { grid-column: 2; grid-row: 2; }
+  body[data-theme] #view-new > .t-options { grid-column: 2; grid-row: 3; margin-bottom: 76px; }
+  body[data-theme] #view-new > #btn-create { grid-column: 2; grid-row: 2 / span 3; align-self: end; }
+  body[data-theme] .files { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  body[data-theme='clap'] #view-new .styles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+
+  /* Retouches : la vidéo reste sous les yeux pendant qu'on modifie les plans */
+  body #view-result:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+  body #view-result > .card { margin: 0; }
+  body #view-result > .card:first-child { position: sticky; top: 72px; max-height: calc(100dvh - 72px - var(--m-nav-h) - 16px); overflow-y: auto; }
+  body .m-player video { max-height: 46dvh; }
+  body #btn-apply:not(:disabled) { left: calc(50% + 8px); }
+}

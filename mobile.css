@@ -215,7 +215,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   [data-theme='bento'] .style-card:hover:not(.selected) { border-color: var(--line-2); }
   [data-theme='bento'] .style-desc {
     margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2);
-    border-left: 3px solid var(--accent); color: var(--muted); font-size: 13px; line-height: 1.45;
+    border: 1px solid var(--line-2); color: var(--muted); font-size: 13px; line-height: 1.45;
   }
 
   /* ---------- 3. Options ---------- */
@@ -603,7 +603,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   [data-theme='clap'] .m-nav button.m-done .m-ico::after { background-color: #111; box-shadow: 0 0 0 2px #f1eee6; }
 
   /* ---------- Toucher : style choisi qui « répond » ---------- */
-  [data-theme='bento'] .style-card.selected .ic { animation: m-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+  [data-theme='bento'] .style-card.selected .ic { animation: m-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
   @keyframes m-pop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
 
   /* ---------- Écran de rendu mis en scène ---------- */
@@ -825,7 +825,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 
   /* Barre du bas : trait de soleil sous l'étape en cours */
   body[data-mlook='affiche'] .m-nav { background: #fff; border-top: 1px solid var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  body[data-mlook='affiche'] .m-nav button { color: #7c879a; }
+  body[data-mlook='affiche'] .m-nav button { color: #5f6b80; }
   body[data-mlook='affiche'] .m-nav button.m-on { color: var(--a-navy); }
   body[data-mlook='affiche'] .m-nav button.m-on .m-ico { background: transparent; color: var(--a-navy); }
   body[data-mlook='affiche'] .m-nav button::after { content: ''; width: 18px; height: 3px; border-radius: 2px; background: transparent; }
@@ -986,7 +986,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 
   /* Barre du bas : l'étape en cours en pastille noire */
   body[data-mlook='embarquement'] .m-nav { background: #fff; border-top: 1px solid var(--line); }
-  body[data-mlook='embarquement'] .m-nav button { color: #7a818b; }
+  body[data-mlook='embarquement'] .m-nav button { color: #5d646e; }
   body[data-mlook='embarquement'] .m-nav button.m-on { color: var(--e-ink); }
   body[data-mlook='embarquement'] .m-nav button.m-on .m-ico { background: var(--e-ink); color: #fff; }
   body[data-mlook='embarquement'] .m-nav button.m-done .m-ico::after { box-shadow: 0 0 0 2px #fff; }
@@ -1004,3 +1004,13 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   body[data-mlook='embarquement'] .m-frame.m-ph::before, body[data-mlook='embarquement'] .m-frame.m-vid::before { background: #8a9099; }
 }
 /* ===================== FIN DES LOOKS DU TÉLÉPHONE ===================== */
+
+/* Lisibilité et zones à toucher (audit du 16/12) */
+@media (max-width: 640px) {
+  input[type='range'], .seg .dur-row input[type='range'] { min-height: 44px; }
+  input[type='checkbox'] { width: 24px; height: 24px; flex: none; }
+  #fx-banner-close { min-width: 44px; min-height: 44px; }
+  [data-theme] .pv-head, [data-theme] .pv-foot, [data-theme] .file .nm, [data-theme] .file .badge, .file .nm, .file .badge, .file .sb, .m-nav button,
+  .m-count small, .m-planmode .seg.m-cur > .actions > button::after, .nvz-tag, body[data-mlook] .pv-k { font-size: 12px !important; }
+  .file .tick:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px #111; opacity: 1; }
+}

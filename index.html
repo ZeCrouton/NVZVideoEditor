@@ -16,7 +16,7 @@
     <title>NVZ Video editor</title>
     <link rel="stylesheet" href="styles.css?v=202612111050" />
     <link rel="stylesheet" href="web.css?v=202612131130" />
-    <link rel="stylesheet" href="mobile.css?v=202612112300" />
+    <link rel="stylesheet" href="mobile.css?v=202612162000" />
   </head>
   <body data-theme="bento">
     <header class="topbar">
@@ -157,8 +157,8 @@
 
     <div id="progress" class="overlay hidden">
       <div class="card progress-card">
-        <div id="progress-msg">Préparation…</div>
-        <div class="bar"><div id="progress-bar"></div></div>
+        <div id="progress-msg" role="status">Préparation…</div>
+        <div class="bar" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100"><div id="progress-bar"></div></div>
         <div class="row spread">
           <span id="progress-pct" class="muted">0 %</span>
           <button id="btn-cancel" class="btn small">Annuler</button>
@@ -166,9 +166,9 @@
       </div>
     </div>
 
-    <div id="settings" class="overlay hidden">
+    <div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="card settings-card">
-        <h2>Réglages</h2>
+        <h2 id="settings-title">Réglages</h2>
         <label>Apparence
           <select id="set-theme">
             <option value="bento">Bento (par défaut)</option>
@@ -220,8 +220,8 @@
       </div>
     </div>
 
-    <div id="toast" class="toast hidden"></div>
-    <script src="app.js?v=202612161900"></script>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script src="app.js?v=202612162000"></script>
     <script src="help.js?v=202612161800"></script>
     <script src="mobile.js?v=202612112300"></script>
   </body>

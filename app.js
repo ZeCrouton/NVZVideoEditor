@@ -1122,12 +1122,14 @@ function nvzPanel() {
 // ---------- H. Titres intercalés, textes à l'écran et choix de l'écriture ----------
 var nvzFonts = {
   "": ["Moderne", ""], anton: ["Impact", "anton.ttf"], montserrat: ["Géométrique", "montserrat.ttf"], cardo: ["Élégante", "cardo.ttf"],
-  bitter: ["Journal", "bitter.ttf"], comic: ["Bande dessinée", "comic.ttf"], anonymous: ["Machine à écrire", "anonymous.ttf"], chorus: ["Calligraphie", "chorus.otf"]
+  bitter: ["Journal", "bitter.ttf"], comic: ["Bande dessinée", "comic.ttf"], anonymous: ["Machine à écrire", "anonymous.ttf"], chorus: ["Calligraphie", "chorus.otf"],
+  monoton: ["Néon rétro", "monoton.ttf"], bungee: ["Enseigne en relief", "bungeeshade.ttf"], rye: ["Western", "rye.ttf"], marker: ["Marqueur", "marker.ttf"], glitch: ["Bug numérique", "glitch.ttf"], audiowide: ["Futuriste", "audiowide.ttf"], gothic: ["Gothique", "gothic.ttf"], creepster: ["Halloween", "creepster.ttf"]
 };
 var nvzTextPos = { bottom: "En bas", middle: "Au milieu", top: "En haut" };
 var nvzFontNames = Object.fromEntries(Object.entries(nvzFonts).map(([k, v]) => [k, v[0]]));
 var nvzFaces = [["anton", "anton.ttf", "400"], ["montserrat", "montserrat.ttf", "100 900"], ["bitter", "bitter.ttf", "100 900"], ["chorus", "chorus.otf", "400"],
-  ["cardo", "cardo-regular.ttf", "400"], ["cardo", "cardo.ttf", "700"], ["comic", "comic-regular.ttf", "400"], ["comic", "comic.ttf", "700"], ["anonymous", "anonymous-regular.ttf", "400"], ["anonymous", "anonymous.ttf", "700"]];
+  ["cardo", "cardo-regular.ttf", "400"], ["cardo", "cardo.ttf", "700"], ["comic", "comic-regular.ttf", "400"], ["comic", "comic.ttf", "700"], ["anonymous", "anonymous-regular.ttf", "400"], ["anonymous", "anonymous.ttf", "700"],
+  ["monoton", "monoton.ttf", "100 900"], ["bungee", "bungeeshade.ttf", "100 900"], ["rye", "rye.ttf", "100 900"], ["marker", "marker.ttf", "100 900"], ["glitch", "glitch.ttf", "100 900"], ["audiowide", "audiowide.ttf", "100 900"], ["gothic", "gothic.ttf", "100 900"], ["creepster", "creepster.ttf", "100 900"]];
 var nvzFontsReady = Promise.all(nvzFaces.map(([k, file, weight]) => {
   let f = new FontFace("nvz-" + k, `url(fonts/${file})`, { weight });
   document.fonts.add(f);

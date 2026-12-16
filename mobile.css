@@ -1057,7 +1057,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   /* Retouches : la vidéo reste sous les yeux pendant qu'on modifie les plans */
   body #view-result:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
   body #view-result > .card { margin: 0; }
-  body #view-result > .card:first-child { position: sticky; top: 72px; max-height: calc(100dvh - 72px - var(--m-nav-h) - 16px); overflow-y: auto; }
+  body #view-result > .card:first-child { position: sticky; top: 72px; max-height: calc(100dvh - 72px - var(--m-nav-h) - 16px); overflow: hidden auto; }
   body .m-player video { max-height: 46dvh; }
   body #btn-apply:not(:disabled) { left: calc(50% + 8px); }
 }

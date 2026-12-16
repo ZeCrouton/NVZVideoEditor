@@ -306,3 +306,14 @@ body {
 @keyframes nvzPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @keyframes nvzFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes nvzShake { 0% { transform: translate(1px, -1px); } 33% { transform: translate(-1px, 1px); } 66% { transform: translate(1px, 1px); } }
+
+/* Liste des écritures : chaque choix est affiché dans sa police */
+.seg .fx-edit .nvz-font-label, .nvz-font-label { grid-column: 1 / -1; }
+.nvz-font-label select[hidden], .nvz-font-list[hidden] { display: none; }
+.nvz-font-btn, .nvz-font-list button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: var(--text); font-size: 18px; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.nvz-font-btn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+.nvz-font-btn::after { content: "▾"; font-family: system-ui, sans-serif; }
+.nvz-font-btn[aria-expanded="true"]::after { content: "▴"; }
+.nvz-font-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; max-height: 320px; overflow: auto; margin-top: 6px; padding: 2px; }
+.nvz-font-list button { padding: 6px 4px; font-size: 16px; }
+.nvz-font-list button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

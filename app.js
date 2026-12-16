@@ -1285,11 +1285,25 @@ function nvzTextDraw(r, W, H, it, t) {
     return !0;
   };
 }
-// Choix de l'écriture avec un aperçu juste en dessous.
+// Choix de l'écriture : chaque nom est écrit dans sa police, avec un aperçu du texte en dessous.
 function nvzFontPick(val, sample, on) {
   let pv = $("span", { class: "nvz-font-pv" }, sample() || "Aperçu"), set = k => { pv.style.fontFamily = nvzFontStack(k); };
   let sel = nvzSel("Écriture", nvzFontNames, val ?? "", k => { set(k), on(k); });
-  set(val), sel.append(pv);
+  // la liste native ne sait pas afficher les polices sur téléphone : on la cache et on la pilote
+  let native = sel.querySelector("select"), name = $("span", {}), btn = $("button", { type: "button", class: "nvz-font-btn" }, name), list = $("span", { class: "nvz-font-list" });
+  let open = o => { list.hidden = !o, btn.setAttribute("aria-expanded", String(o)); };
+  let show = k => {
+    name.textContent = nvzFontNames[k] ?? nvzFontNames[""], name.style.fontFamily = nvzFontStack(k), btn.setAttribute("aria-label", "Écriture : " + name.textContent);
+    for (let b of list.children) b.setAttribute("aria-pressed", String(b.value === k));
+  };
+  for (let [k, v] of Object.entries(nvzFontNames)) {
+    let b = $("button", { type: "button", value: k, onclick: () => { native.value = k, native.dispatchEvent(new Event("change")), show(k), open(!1), btn.focus(); } }, v);
+    b.style.fontFamily = nvzFontStack(k), list.append(b);
+  }
+  btn.onclick = () => open(list.hidden);
+  sel.onkeydown = e => { e.key === "Escape" && !list.hidden && (e.stopPropagation(), open(!1), btn.focus()); };
+  native.hidden = !0, sel.classList.add("nvz-font-label"), open(!1), show(val ?? "");
+  set(val), sel.append(btn, list, pv);
   return { el: sel, refresh: () => { pv.textContent = sample() || "Aperçu"; } };
 }
 // Inclinaison, avec effet immédiat sur l'aperçu de l'écriture.

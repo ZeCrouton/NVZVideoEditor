@@ -51,6 +51,11 @@
     'Texte 2': ['Deuxième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
     'Texte 3': ['Troisième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
     'Texte 4': ['Quatrième texte écrit par le filigrane. Vide = rien n’est écrit.', 'Le filigrane de ce plan.'],
+    '🎬 Titre cinéma': ['Remplace l’écran titre par une séquence de cinéma animée. L’aperçu juste en dessous montre le résultat.', 'Ce titre seulement, quel que soit le style du montage.'],
+    'Usage': ['Introduction, intertitre ou générique final : l’animation change. « Automatique » suit la place du titre dans le film.', 'Ce titre cinéma.'],
+    'Sous-titre': ['Une seconde ligne, plus petite.', 'Ce titre cinéma.'],
+    'Informations secondaires': ['Une ligne par information. « Rôle : Nom » s’affiche comme au générique. Sur l’Odyssée en introduction, ces lignes défilent en perspective.', 'Ce titre cinéma.'],
+    'Couleur du modèle': ['La couleur principale du décor et des lettres.', 'Ce titre cinéma.'],
     'Durée du filigrane': ['Combien de temps le filigrane reste à l’écran, dans la limite de la durée du plan.', 'Le filigrane de ce plan.'],
   };
 

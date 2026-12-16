@@ -573,20 +573,24 @@
     card.prepend(reel);
     const fill = () => {
       const files = [...document.querySelectorAll('#view-new .file.on')];
-      const n = Math.min(10, files.length || 8);
-      const step = files.length / n;
+      // En retouches, la liste des fichiers est cachée et ses vignettes pas forcément chargées : on prend celles des plans.
+      const res = $('#view-result');
+      const from = res && !res.classList.contains('hidden') ? '#segments img.thumb' : '#view-new .file.on .pic img';
+      const srcs = [...document.querySelectorAll(from)].map((i) => i.getAttribute('src')).filter(Boolean);
+      const total = srcs.length || files.length;
+      const n = Math.min(10, total || 8);
+      const step = total / n;
       const frames = [];
       for (let i = 0; i < n; i++) {
-        const f = files[Math.floor(i * step)];
+        const k = Math.floor(i * step);
         const d = document.createElement('div');
         d.className = 'm-frame';
-        const img = f?.querySelector('.pic img');
-        if (img?.getAttribute('src')) {
+        if (srcs.length) {
           const im = document.createElement('img');
-          im.src = img.src;
+          im.src = srcs[k];
           im.alt = '';
           d.append(im);
-        } else d.classList.add(f?.querySelector('.snd') ? 'm-vid' : 'm-ph');
+        } else d.classList.add(files[k]?.querySelector('.snd') ? 'm-vid' : 'm-ph');
         frames.push(d);
       }
       reel.replaceChildren(...frames);

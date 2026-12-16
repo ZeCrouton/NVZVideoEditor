@@ -2060,7 +2060,8 @@ function nvzFoldInit() {
         localStorage.setItem("nvz-video-editor.open", JSON.stringify(open));
       } catch {}
     };
-    head.classList.add("fold-head"), title.append(b), set(!open[key]);
+    // sur ordinateur il y a la place : « Tes fichiers » est ouvert, sauf si on l'a réduit soi-même
+    head.classList.add("fold-head"), title.append(b), set(!(open[key] ?? (key === "files" && matchMedia("(min-width: 1100px)").matches)));
   }
 }
 // ---------- O. Options Gemini proposées seulement avec une clé ----------

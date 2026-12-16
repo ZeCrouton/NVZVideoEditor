@@ -4963,9 +4963,10 @@ async function nvzReceiveShare() {
     });
     return res;
   }
-  var nvzWmOpen = new WeakSet;
+  var nvzWmOpen = new WeakSet,
+    nvzWmShut = new WeakSet; // refermé à la main alors que « Effets » est ouvert
 
-  function nvzWmEditor(s, info) {
+  function nvzWmEditor(s, info, withFx) {
     let fx = s.fx,
       m = info.motif,
       name = Yi[m] ?? m,
@@ -4974,8 +4975,8 @@ async function nvzReceiveShare() {
       dur = Math.min(fx.wmDur ?? defD, segD),
       box = $("details", {
         class: "nvz-wm",
-        open: nvzWmOpen.has(s),
-        ontoggle: () => box.open ? nvzWmOpen.add(s) : nvzWmOpen.delete(s)
+        open: withFx ? !nvzWmShut.has(s) : nvzWmOpen.has(s),
+        ontoggle: () => withFx ? nvzWmShut[box.open ? "delete" : "add"](s) : nvzWmOpen[box.open ? "add" : "delete"](s)
       }),
       changed = () => {
         pt(), sum.textContent = label();
@@ -5183,7 +5184,7 @@ async function nvzReceiveShare() {
         let info = wm?.get(s);
         if (info?.motif && s.fx) {
           let bar = li.querySelector(".nvz-adds");
-          li.insertBefore(nvzWmEditor(s, info), bar ?? null);
+          li.insertBefore(nvzWmEditor(s, info, li.classList.contains("fx-open")), bar ?? null);
         }
       });
     };

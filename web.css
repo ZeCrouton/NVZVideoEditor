@@ -317,3 +317,9 @@ body {
 .nvz-font-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; max-height: 320px; overflow: auto; margin-top: 6px; padding: 2px; }
 .nvz-font-list button { padding: 6px 4px; font-size: 16px; }
 .nvz-font-list button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* Volet du filigrane : un titre qui se voit comme un bouton */
+.seg .nvz-wm > summary { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--text); white-space: normal; list-style: none; }
+.seg .nvz-wm > summary::-webkit-details-marker { display: none; }
+.seg .nvz-wm > summary::after { content: 'Modifier ▾'; margin-left: auto; flex: none; font-weight: 700; }
+.seg .nvz-wm[open] > summary::after { content: 'Fermer ▴'; }

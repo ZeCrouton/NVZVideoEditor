@@ -1071,3 +1071,13 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 @media (min-width: 1100px) {
   .m-planmode .seg.m-cur.fx-open > .thumb, .seg.fx-open > .m-fxpv, .seg.m-has-pv > .m-fxpv, .nvz-hab[open] > .m-fxpv-hab { top: 72px; max-height: 46vh; }
 }
+
+/* Une couleur par rubrique : bande en haut de la fenêtre, numéro et bouton de la barre du bas */
+body .t-files, .m-nav button[data-k='files'] { --rub: #2f7cf6; }
+body .t-style, .m-nav button[data-k='style'] { --rub: #8b5cf6; }
+body .t-options, .m-nav button[data-k='options'] { --rub: #ea7a0c; }
+body #view-result > .card, .m-nav button[data-k='edit'] { --rub: #14a06b; }
+body .t-files, body .t-style, body .t-options, body #view-result > .card { border-top: 4px solid var(--rub) !important; }
+body :is(.t-files, .t-style, .t-options) > h2 .num { background: var(--rub) !important; border-color: var(--rub) !important; color: #fff !important; }
+body .m-nav button[data-k] .m-ico { color: var(--rub) !important; }
+body .m-nav button[data-k].m-on .m-ico { background: var(--rub) !important; color: #fff !important; }

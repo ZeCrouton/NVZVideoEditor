@@ -1738,6 +1738,86 @@ for (let m of nvzGoneMotifs) delete Yi[m];
 Object.assign(Yi, { ghost: "Texte géant en contour", glass: "Étiquette verre", reveal: "Révélation par barre", bigword: "Mot qui claque" });
 Object.assign(Se, { ghost: 1.8, glass: 2.2, reveal: 1.8, bigword: 1.1 });
 for (let k in Na) Na[k].push("glass", "reveal", ...["mariage", "famille", "love", "nostalgie", "onirique"].includes(k) ? [] : ["ghost", "bigword"]);
+// sans texte ; mis deux fois dans les tirages pour sortir plus souvent que les mots
+Object.assign(Yi, { lightframe: "Cadre lumineux", streaks: "Traînées de lumière" });
+Object.assign(Se, { lightframe: 1.8, streaks: 1.5 });
+for (let k in Na) {
+  let add = ["mariage", "famille", "love", "nostalgie", "onirique"].includes(k) ? ["lightframe", "streaks", "prism", "ribbons"] : ["lightframe", "streaks", "prism", "ribbons", "equalizer", "corners"];
+  Na[k].push(...add, ...add);
+}
+Object.assign(nvzMotifs, {
+  lightframe(t, w, i, s, n) { // un trait de lumière fait le tour de l'image
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.lightframe, w), a = Me((D - t) / .35) * i, m = u * 4, W = o - 2 * m, H = l - 2 * m, per = 2 * (W + H),
+      k = at(Me(t / (D * .75))), start = n() * per;
+    r.lineCap = "round", r.lineJoin = "round", r.globalCompositeOperation = "lighter";
+    r.beginPath(), r.roundRect(m, m, W, H, u * 3);
+    r.globalAlpha = a * .25 * k, r.strokeStyle = "#FFFFFF", r.lineWidth = u * .2, r.stroke();
+    // deux comètes opposées : une traînée colorée, une tête blanche
+    for (let [shift, col] of [[0, this.accent], [.5, this.accent2]]) {
+      let head = start + (shift + k) * per;
+      for (let [len, wd, al, c] of [[.28, 1.6, .35, col], [.18, .8, .8, col], [.05, .5, 1, "#FFFFFF"]]) {
+        r.setLineDash([per * len, per * (1 - len)]), r.lineDashOffset = -(head - per * len), r.globalAlpha = a * al, r.strokeStyle = c, r.lineWidth = u * wd, r.shadowColor = col, r.shadowBlur = u * 2.5, r.stroke();
+      }
+    }
+    r.setLineDash([]);
+  },
+  streaks(t, w, i, s, n) { // filés de lumière qui traversent en biais
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.streaks, w), a = Me((D - t) / .3) * i, dir = n() < .5 ? 1 : -1;
+    r.globalCompositeOperation = "lighter", r.lineCap = "round", r.translate(o / 2, l / 2), r.rotate(-.22 * dir), r.scale(dir, 1);
+    for (let k = 0; k < 18; k++) {
+      let y = (n() - .5) * l * 1.1, len = o * (.25 + .45 * n()), delay = n() * .45, speed = .55 + .5 * n(), p = at(Me((t - delay) / speed)), th = u * (.7 + 2.2 * n() * n()),
+        col = k % 3 === 0 ? "#FFFFFF" : k % 3 === 1 ? this.accent : this.accent2, x = -o * .75 - len + p * (o * 1.5 + len);
+      if (p <= 0 || p >= 1) continue;
+      let g = r.createLinearGradient(x, 0, x + len, 0);
+      g.addColorStop(0, ee(col, 0)), g.addColorStop(1, ee(col, .95)), r.globalAlpha = a * Math.sin(Math.PI * p), r.strokeStyle = g, r.lineWidth = th, r.shadowColor = col, r.shadowBlur = u * 2;
+      r.beginPath(), r.moveTo(x, y), r.lineTo(x + len, y), r.stroke();
+    }
+  }
+});
+Object.assign(Yi, { equalizer: "Barres qui dansent", prism: "Reflet prisme", ribbons: "Rubans fluides", corners: "Angles colorés" });
+Object.assign(Se, { equalizer: 2.2, prism: 1.6, ribbons: 2.2, corners: 1.5 });
+Object.assign(nvzMotifs, {
+  equalizer(t, w, i, s, n) { // barres décoratives en bas (ne lisent pas le son)
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.equalizer, w), a = Me(t / .25) * Me((D - t) / .35) * i, N = 36, step = o / N, ph = n() * 9;
+    let g = r.createLinearGradient(0, 0, o, 0);
+    g.addColorStop(0, this.accent), g.addColorStop(1, this.accent2), r.fillStyle = g, r.globalAlpha = a * .9, r.shadowColor = this.accent, r.shadowBlur = u * 1.5;
+    for (let k = 0; k < N; k++) {
+      let v = Math.abs(Math.sin(t * 9 + k * .7 + ph) * .6 + Math.sin(t * 5.3 - k * 1.9) * .4), h = u * 1.5 + v * l * .16 * (.55 + .45 * Math.sin(Math.PI * (k + .5) / N));
+      r.beginPath(), r.roundRect(k * step + step * .18, l - u * 2 - h, step * .64, h, step * .32), r.fill();
+    }
+  },
+  prism(t, w, i, s, n) { // bande de lumière arc-en-ciel qui balaie l'image
+    let { ctx: r, w: o, h: l } = this, D = Math.min(Se.prism, w), p = at(Me(t / D)), W = Math.max(o, l) * .5, R = Math.hypot(o, l), dir = n() < .5 ? 1 : -1;
+    r.globalCompositeOperation = "lighter", r.translate(o / 2, l / 2), r.rotate(.45 * dir), r.scale(dir, 1);
+    let x = -R / 2 - W + p * (R + W), g = r.createLinearGradient(x, 0, x + W, 0), cols = ["#FF3B6B", "#FF8A1F", "#FFD400", "#3DDC97", "#2EE6FF", "#9B6CFF"];
+    g.addColorStop(0, "rgba(255,59,107,0)"), cols.forEach((c, k) => g.addColorStop(.15 + k * .14, ee(c, .38))), g.addColorStop(1, "rgba(155,108,255,0)");
+    r.globalAlpha = Math.sin(Math.PI * Me(t / D)) * i, r.fillStyle = g, r.fillRect(x, -R / 2, W, R);
+  },
+  ribbons(t, w, i, s, n) { // rubans de couleur qui ondulent sur le bas ou le haut
+    let { ctx: r, w: o, h: l, u } = this, D = Math.min(Se.ribbons, w), a = Me((D - t) / .4) * i, p = at(Me(t / .9)), top = n() < .3, base = top ? l * .12 : l * .86, ph = n() * 6;
+    r.globalCompositeOperation = "lighter", r.lineCap = "round", r.lineJoin = "round";
+    [[this.accent, 3.2, .85], [this.accent2, 2, .75], ["#FFFFFF", .5, .9]].forEach(([col, wd, al], k) => {
+      r.beginPath();
+      for (let q = 0; q <= 60; q++) {
+        let f = q / 60 * p, x = -o * .03 + f * o * 1.06, y = base + Math.sin(f * 7 + t * 3.2 + ph + k * 1.3) * l * .05 + (k - 1) * u * 2.5;
+        q ? r.lineTo(x, y) : r.moveTo(x, y);
+      }
+      r.globalAlpha = a * al, r.strokeStyle = col, r.lineWidth = u * wd, r.shadowColor = col, r.shadowBlur = u * 2.5, r.stroke();
+    });
+  },
+  corners(t, w, i, s, n) { // bandes en biais qui jaillissent de deux coins opposés
+    let { ctx: r, w: o, h: l } = this, D = Math.min(Se.corners, w), flip = n() < .5, m = Math.min(o, l);
+    for (let side of [0, 1]) {
+      let low = !!side !== flip;
+      r.save(), r.translate(side ? o : 0, low ? l : 0), r.scale(side ? -1 : 1, low ? -1 : 1);
+      [[this.accent, .34, 0], ["#FFFFFF", .25, .06], [this.accent2, .2, .12]].forEach(([col, size, delay]) => {
+        let k = tt(Me((t - delay) / .35)) * (1 - at(Me((t - D + .4 - (.12 - delay)) / .28))), d = m * size * k;
+        d > 0 && (r.globalAlpha = .92 * i, r.fillStyle = col, r.beginPath(), r.moveTo(0, 0), r.lineTo(d * 1.6, 0), r.lineTo(0, d), r.fill());
+      });
+      r.restore();
+    }
+  }
+});
 var nvzModernWords = {
   ghost: ["MOMENTS", "SOUVENIRS", "ENSEMBLE", "ÉVASION", "ÉNERGIE"],
   glass: ["Un beau moment", "Juste nous", "Ce jour-là", "À garder", "Le bon endroit"],

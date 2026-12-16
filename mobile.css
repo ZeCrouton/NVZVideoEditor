@@ -838,13 +838,26 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   body[data-mlook='affiche'] .settings-card, body[data-mlook='affiche'] .progress-card, body[data-mlook='affiche'] .nvz-music-card { background: #fff; color: var(--text); }
   body[data-mlook='affiche'] .toast { background: var(--a-navy); color: #fff; }
   body[data-mlook='affiche'] #toast .m-emo { color: var(--a-sun); }
-  body[data-mlook='affiche'] #progress.overlay {
+  /* Soleil et mer en deux calques : le soleil bouge derrière la mer (transform seul, fluide pendant le rendu) */
+  body[data-mlook='affiche'] #progress.overlay { background: var(--a-sky); backdrop-filter: none; -webkit-backdrop-filter: none; overflow: hidden; }
+  body[data-mlook='affiche'] #progress.overlay::before, body[data-mlook='affiche'] #progress.overlay::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+  }
+  body[data-mlook='affiche'] #progress.overlay::before {
+    left: calc(80% - 62px); top: calc(83% - 62px); width: 124px; height: 124px; border-radius: 50%; background: var(--a-sun);
+  }
+  body[data-mlook='affiche'] #progress.overlay::after {
+    inset: 0;
     background:
       radial-gradient(92% 160px at 50% 160px, var(--a-sand) 99.6%, transparent 100%) 0 100% / 100% 13% no-repeat,
-      linear-gradient(var(--a-sea), var(--a-sea)) 0 100% / 100% 17% no-repeat,
-      radial-gradient(circle at 80% 83%, var(--a-sun) 0 62px, transparent 63px),
-      var(--a-sky);
-    backdrop-filter: none; -webkit-backdrop-filter: none;
+      linear-gradient(var(--a-sea), var(--a-sea)) 0 100% / 100% 17% no-repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body[data-mlook='affiche'] #progress.overlay::before { animation: nvz-soleil 3.5s ease-in-out infinite alternate; }
+  }
+  @keyframes nvz-soleil {
+    from { transform: translateY(14px); box-shadow: 0 0 0 0 rgba(245, 165, 36, 0.3); }
+    to { transform: translateY(-34px); box-shadow: 0 0 0 16px rgba(245, 165, 36, 0.14); }
   }
   body[data-mlook='affiche'] #progress-pct { color: var(--a-navy) !important; font: 400 84px/1 var(--display-m); letter-spacing: 0.01em; }
   body[data-mlook='affiche'] #progress-msg { color: var(--a-navy); font-weight: 600; }

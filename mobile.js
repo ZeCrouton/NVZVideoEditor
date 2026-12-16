@@ -532,7 +532,7 @@
       '.t-options': () => {
         const m = val('#music-label');
         const d = $('#duration');
-        return [/^aucune/i.test(m) ? 'Son des vidéos' : m.replace(/\.(mp3|m4a|wav|ogg|aac|flac)$/i, ''), d ? d.options[d.selectedIndex]?.text.replace(/\s*\(.*\)$/, '') : '']
+        return [/^aucune/i.test(m) ? 'Son des vidéos' : /^automatique/i.test(m) ? 'Musique auto' : m.replace(/\.(mp3|m4a|wav|ogg|aac|flac)$/i, ''), d ? d.options[d.selectedIndex]?.text.replace(/\s*\(.*\)$/, '') : '']
           .filter(Boolean).join(' · ');
       },
     };

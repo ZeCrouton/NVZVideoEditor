@@ -14,7 +14,7 @@
     'Emplacement': ['La hauteur à laquelle le texte apparaît.', 'Le texte de ce plan.'],
     'Temps d’affichage': ['Combien de temps le texte reste visible. Il peut continuer sur les plans suivants, jusqu’au prochain titre ou au prochain texte au même emplacement.', 'Ce texte, de ce plan aux suivants.'],
     'Style': ['Choisit l’ambiance du montage : rythme des coupes, effets, couleurs et transitions.', 'Tout le film. À choisir avant de créer le montage.'],
-    'Musique': ['Ajoute un morceau de fond. Sans musique, on entend le son des vidéos.', 'La bande son de tout le film.'],
+    'Musique': ['Ajoute un morceau de fond. « Automatique » en choisit un selon le style ; « Retirer » garde le son des vidéos.', 'La bande son de tout le film.'],
     'Durée': ['Longueur visée pour le film. « Auto » laisse le style décider, sans jamais dépasser la durée de la musique.', 'Le nombre de plans gardés. À choisir avant de créer le montage.'],
     'Titre du film': ['Le texte affiché sur l’écran titre. Facultatif.', 'L’écran titre du film.'],
     'Apparence': ['Change le look de l’application.', 'Seulement l’écran de l’appli, pas ta vidéo.'],

@@ -37,7 +37,7 @@ button, .file, .style-card { -webkit-tap-highlight-color: transparent; touch-act
 }
 
 /* ===================== Téléphone ===================== */
-@media (max-width: 640px) {
+@media all {
   body { font-size: 15px; }
   .topbar {
     padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
@@ -206,7 +206,7 @@ body {
 .nvz-refresh.spinning .logo { animation: nvz-spin 0.7s linear infinite; }
 @keyframes nvz-spin { to { transform: rotate(360deg); } }
 
-@media (max-width: 640px) {
+@media all {
   textarea { font-size: 16px; }
   .seg .fx-edit { grid-template-columns: 1fr 1fr; }
   .seg .fx-edit .fx-rand { grid-column: 1 / -1; }

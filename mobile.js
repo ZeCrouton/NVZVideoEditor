@@ -1,10 +1,12 @@
-// NVZ Video editor — ergonomie TÉLÉPHONE (écrans de 640 px de large ou moins).
-// Sur PC et tablette ce script ne fait rien : il ne touche pas à la page.
+// NVZ Video editor — ergonomie commune téléphone et ordinateur.
+// Seules l'icône de l'appli, la vibration et l'effacement au clavier restent réservés au tactile/téléphone.
 // Il ne contient aucune logique de montage : il ne fait qu'utiliser les boutons
 // et les sections existants (repli des volets, « Nouveau montage », plans...).
 (() => {
   'use strict';
-  const mq = matchMedia('(max-width: 640px)');
+  const mq = matchMedia('all'); // même interface sur téléphone et ordinateur
+  const phone = matchMedia('(max-width: 640px)'); // icône de l'appli
+  const touch = matchMedia('(pointer: coarse)');
   const $ = (s, r = document) => r.querySelector(s);
   const svg = (body, sw = 1.9) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -449,7 +451,7 @@
   /* ---------------- Clavier virtuel : la barre du bas s'efface ---------------- */
   function setupKeyboard() {
     const typing = (el) => el?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=file])');
-    document.addEventListener('focusin', (e) => { if (typing(e.target)) document.body.classList.add('m-kb'); });
+    document.addEventListener('focusin', (e) => { if (touch.matches && typing(e.target)) document.body.classList.add('m-kb'); });
     document.addEventListener('focusout', () => {
       setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove('m-kb'); }, 60);
     });
@@ -626,7 +628,7 @@
 
   /* ---------------- Toucher : petite vibration quand on choisit (Android) ---------------- */
   function setupHaptics() {
-    if (!navigator.vibrate) return;
+    if (!navigator.vibrate || !touch.matches) return;
     document.addEventListener('click', (e) => {
       if (!mq.matches) return;
       if (e.target.closest?.('.style-card, #view-new .file, .m-chip, .m-nav button')) { try { navigator.vibrate(8); } catch {} }
@@ -861,9 +863,9 @@
       ['link[rel="manifest"]', 'manifest-mobile.webmanifest'],
       ['link[rel="apple-touch-icon"]', 'icons/m-apple-touch-icon.png'],
       ['link[rel="icon"]', 'icons/m-icon-192.png'],
-    ].map(([sel, phone]) => { const el = $(sel); return el && [el, el.getAttribute('href'), phone]; }).filter(Boolean);
-    const set = () => { for (const [el, pc, phone] of links) { const want = mq.matches ? phone : pc; if (el.getAttribute('href') !== want) el.setAttribute('href', want); } };
-    mq.addEventListener('change', set);
+    ].map(([sel, mob]) => { const el = $(sel); return el && [el, el.getAttribute('href'), mob]; }).filter(Boolean);
+    const set = () => { for (const [el, pc, mob] of links) { const want = phone.matches ? mob : pc; if (el.getAttribute('href') !== want) el.setAttribute('href', want); } };
+    phone.addEventListener('change', set);
     set();
   }
 

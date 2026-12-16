@@ -1,8 +1,7 @@
 /* =====================================================================
-   NVZ Video editor — refonte de l'interface TÉLÉPHONE (≤ 640 px)
+   NVZ Video editor — interface commune téléphone et ordinateur
    ---------------------------------------------------------------------
-   - Tout ce fichier ne s'applique qu'aux écrans de 640 px de large ou moins :
-     l'affichage PC et tablette reste strictement identique.
+   - S'applique à toutes les largeurs ; les réglages propres à l'ordinateur sont à la fin.
    - Thème Bento (par défaut) : fond anthracite, accent violet.
      Le thème « Clap ! » garde son identité (seules la navigation du bas
      et l'ergonomie tactile s'y appliquent).
@@ -36,7 +35,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 .m-player.m-full .m-expand svg { width: 22px; height: 22px; }
 .m-player.m-full .m-expand .m-ico-big { display: none; }
 
-@media (max-width: 640px) {
+@media all {
   /* ---------- Palette ---------- */
   [data-theme='bento'] {
     --bg: #121216;
@@ -413,8 +412,10 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   [data-theme='bento'] #progress-bar { background: var(--m-grad); }
 
   /* Effets de survol inutiles au doigt */
-  [data-theme='bento'] .btn:hover:not(:disabled) { border-color: var(--line-2); }
-  [data-theme='bento'] .btn.primary:hover:not(:disabled) { border-color: transparent; }
+  @media (hover: none) {
+    [data-theme='bento'] .btn:hover:not(:disabled) { border-color: var(--line-2); }
+    [data-theme='bento'] .btn.primary:hover:not(:disabled) { border-color: transparent; }
+  }
 }
 
 /* Très petits écrans : on garde trois colonnes tant que possible */
@@ -429,7 +430,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   [data-theme='bento'] .brand b { display: none; }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .view:not(.hidden), .m-planmode .seg.m-cur, .t-files > *, .t-style > *, .t-options > *, #btn-apply { animation: none !important; }
 }
 
@@ -441,7 +442,7 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 @font-face { font-family: 'NVZ Display'; src: url('fonts/montserrat.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
 .m-reel, .m-sum, .m-badge { display: none; }
 
-@media (max-width: 640px) {
+@media all {
   :root {
     --mi-plus: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14M5%2012h14'/%3E%3C/svg%3E");
     --mi-palette: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203a9%209%200%201%200%200%2018c1.1%200%201.6-.8%201.6-1.6%200-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2%200-.9.7-1.6%201.6-1.6H16a5%205%200%200%200%205-5C21%206.6%2017%203%2012%203z'/%3E%3Ccircle%20cx='7.5'%20cy='10.5'%20r='1'/%3E%3Ccircle%20cx='10.5'%20cy='7'%20r='1'/%3E%3Ccircle%20cx='15'%20cy='7.5'%20r='1'/%3E%3C/svg%3E");
@@ -657,20 +658,19 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
   @keyframes m-from-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .m-frame, .m-badge, .nvz-fold::before { transition: none !important; }
   .m-player.m-arrive video, .m-planmode .seg.m-cur, #progress .progress-card, .style-card.selected .ic { animation: none !important; }
 }
 
 /* =====================================================================
-   LOOKS DU TÉLÉPHONE : « Affiche de voyage » (par défaut) et « Carte d'embarquement »
+   LOOKS : « Affiche de voyage » (par défaut) et « Carte d'embarquement »
    Habillages posés sur la mise en page Bento du téléphone. mobile.js met
-   body[data-mlook] seulement sur téléphone et seulement avec le thème Bento :
-   l'affichage PC, Bento et Clap ne sont pas touchés.
+   body[data-mlook] seulement avec le thème Bento, sur téléphone comme sur ordinateur.
    ===================================================================== */
 @font-face { font-family: 'NVZ Poster'; src: url('fonts/anton.ttf') format('truetype'); font-display: swap; }
 
-@media (max-width: 640px) {
+@media all {
   /* Barre du haut : « NVZ » suffit, « Video editor » n'apporte rien et se faisait couper */
   .topbar .brand b { display: none; }
 
@@ -1008,11 +1008,32 @@ html.m-noscroll, html.m-noscroll body { overflow: hidden; }
 /* ===================== FIN DES LOOKS DU TÉLÉPHONE ===================== */
 
 /* Lisibilité et zones à toucher (audit du 16/12) */
-@media (max-width: 640px) {
+@media all {
   input[type='range'], .seg .dur-row input[type='range'] { min-height: 44px; }
   input[type='checkbox'] { width: 24px; height: 24px; flex: none; }
   #fx-banner-close { min-width: 44px; min-height: 44px; }
   [data-theme] .pv-head, [data-theme] .pv-foot, [data-theme] .file .nm, [data-theme] .file .badge, .file .nm, .file .badge, .file .sb, .m-nav button,
   .m-count small, .m-planmode .seg.m-cur > .actions > button::after, .nvz-tag, body[data-mlook] .pv-k { font-size: 12px !important; }
   .file .tick:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px #111; opacity: 1; }
+}
+
+/* =====================================================================
+   ORDINATEUR (641 px et plus) : la même appli que sur téléphone,
+   posée dans une colonne centrée, adaptée à la souris.
+   ===================================================================== */
+@media (min-width: 641px) {
+  :root { --m-col: 760px; --m-side: max(12px, calc((100% - var(--m-col)) / 2)); }
+  body main { max-width: var(--m-col); }
+  body[data-theme] .topbar { padding-left: var(--m-side); padding-right: var(--m-side); }
+  body .m-nav { left: var(--m-side); right: var(--m-side); border-radius: 18px 18px 0 0; }
+  body #btn-apply:not(:disabled) { left: var(--m-side); right: var(--m-side); }
+  body .overlay { place-items: center; }
+  body[data-theme] .settings-card, body[data-theme] .progress-card { width: min(560px, 92vw); border-radius: 22px; }
+  body .nvz-music-card { width: min(560px, 92vw) !important; border-radius: 22px !important; }
+  body .m-player video { max-height: 56dvh; }
+  /* À la souris, pas de défilement de côté : tout est visible */
+  body[data-theme] .styles { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); overflow: visible; }
+  body .m-strip { flex-wrap: wrap; overflow: visible; }
+  body .seg .nvz-cine > label:first-child { grid-column: span 2; }
+  body[data-theme] .files { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
